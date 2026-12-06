@@ -1,0 +1,7 @@
+from pathlib import Path
+w=Path('work/r7/game');p=w/'shaders/pond.gdshader';s=p.read_text(encoding='utf-8-sig');i=s.index('float noise2');j=s.index('void vertex()',i);s=s[:i]+'''// Hash integer lattice coordinates, never a float corner plus an offset:
+// adjoining cells must share *exactly* the same four samples on each edge.
+float hash2(ivec2 p){uint h=uint(p.x)*1597334677u ^ uint(p.y)*3812015801u;h=(h^(h>>16u))*2246822519u;return float(h^(h>>13u))/4294967295.;}
+float noise2(vec2 p){ivec2 cell=ivec2(floor(p));vec2 u=fract(p);u=u*u*u*(u*(u*6.-15.)+10.);return mix(mix(hash2(cell),hash2(cell+ivec2(1,0)),u.x),mix(hash2(cell+ivec2(0,1)),hash2(cell+ivec2(1,1)),u.x),u.y);}
+float wave(vec2 p){vec2 q=mat2(vec2(.84,.5426),vec2(-.5426,.84))*p;float a=noise2(q*.08+vec2(TIME*.03,0.));float b=noise2(q.yx*.31+vec2(0.,-TIME*.05));return a+.42*b+.016*sin(dot(p,vec2(1.7,3.8))+TIME*.92+a*6.)+.012*sin(dot(p,vec2(4.5,-1.7))-TIME*.65+b*5.);}
+'''+s[j:];s=s.replace(')*2.92;float crest',')*1.72;float crest').replace('ROUGHNESS=.24+.11*h;SPECULAR=.40;METALLIC=.12+.63*fres','ROUGHNESS=.29+.13*h;SPECULAR=.22;METALLIC=.04+.22*fres');p.write_text(s,encoding='utf-8');p=w/'scripts/PondLevel.gd';s=p.read_text(encoding='utf-8').replace('sun_ref.light_specular=.48','sun_ref.light_specular=.26');p.write_text(s,encoding='utf-8');p=w/'modes/Mode.gd';s=p.read_text(encoding='utf-8').replace('var q=player.position+Vector3(b.dir.x,0,b.dir.z)*1.6','var q=player.position+Vector3(b.dir.x,0,b.dir.z)*1.6');p.write_text(s,encoding='utf-8');

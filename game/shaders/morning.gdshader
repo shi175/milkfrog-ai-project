@@ -1,0 +1,3 @@
+shader_type sky;
+uniform float darkness=0.;
+void sky(){vec3 d=EYEDIR;float h=max(d.y,0.);vec3 horizon=mix(vec3(.48,.58,.59),vec3(.045,.065,.11),darkness);vec3 zenith=mix(vec3(.12,.29,.45),vec3(.004,.012,.040),darkness);vec3 c=mix(horizon,zenith,smoothstep(0.,.72,h));float cloud=sin(d.x*14.+d.z*3.)*.45+sin(d.z*20.-d.x*7.+h*32.)*.28+sin(d.x*44.+h*17.)*.13;c+=vec3(.16,.13,.09)*smoothstep(.10,.62,cloud)*(1.-smoothstep(.10,.68,h))*(1.-darkness);float sun=clamp(dot(d,normalize(vec3(.57,.34,.75))),0.,1.);c+=vec3(.50,.29,.12)*pow(sun,28.)*(1.-darkness);c+=vec3(1.,.72,.35)*smoothstep(.9991,.9998,sun)*(1.-darkness);COLOR=c;}

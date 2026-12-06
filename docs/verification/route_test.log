@@ -1,0 +1,19 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS walk surface matches bridge centre
+PASS walk new diagonal return bridge without jumping
+PASS three physical lane markers configured
+PASS cross on-beat through marked lane adds two seconds
+PASS replay through won gate cannot farm time
+PASS wrong lane earns no bonus
+PASS three reed shelters spawned
+PASS reach west reed shelter on foot across open water margin
+PASS crouching in reeds blocks sight
+PASS shelter cancels warning
+PASS shelter does not grant invulnerability during strike
+PASS standing ends shelter
+PASS shelter does not cover elevated platforms
+PASS one active target leaf has scoring reticle
+PASS landing prediction distance is finite and shown
+PASS mode-owned route objects detach on return
+ROUTE FAILURES 0

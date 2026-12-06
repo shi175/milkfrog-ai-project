@@ -1,0 +1,8 @@
+# Local generated files
+.godot/
+__pycache__/
+*.pyc
+game/build/
+*.blend1
+.DS_Store
+.env

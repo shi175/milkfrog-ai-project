@@ -1,0 +1,19 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS empty save lists launch
+PASS real mouse enters launch
+PASS pause launch
+PASS empty save lists night
+PASS real mouse enters night
+PASS pause night
+PASS empty save lists race
+PASS real mouse enters race
+PASS pause race
+PASS empty save lists send
+PASS real mouse enters send
+PASS pause send
+PASS legacy time shown
+PASS wrap up and load score on incomplete save
+PASS keyboard directly starts last chapter
+PASS unknown id ignored
+FREE PLAY FAILURES 0

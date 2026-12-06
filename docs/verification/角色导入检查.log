@@ -1,0 +1,23 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+MODEL_ROOT name=milkfrog class=Node3D
+  milkfrog (Node3D)
+    MilkFrog_Rig (Node3D)
+      Skeleton3D (Skeleton3D)
+        MilkFrog_Surface (MeshInstance3D)
+    AnimationPlayer (AnimationPlayer)
+ANIM_PLAYERS 1
+  player=AnimationPlayer anims=["cheer", "idle", "jump", "land", "laugh", "pickup", "run", "walk", "wave"]
+    cheer  length=2.25s tracks=27 loop=0
+    idle   length=3.00s tracks=27 loop=0
+    jump   length=0.75s tracks=24 loop=0
+    land   length=0.38s tracks=24 loop=0
+    laugh  length=2.75s tracks=27 loop=0
+    pickup length=1.17s tracks=24 loop=0
+    run    length=0.50s tracks=24 loop=0
+    walk   length=0.75s tracks=24 loop=0
+    wave   length=2.00s tracks=27 loop=0
+SKELETON Skeleton3D bones=24
+  bones=["Root", "Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "LeftToes", "RightUpperLeg", "RightLowerLeg", "RightFoot", "RightToes", "Spine", "Chest", "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand", "LeftIndexProximal", "Neck", "Head", "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand", "RightIndexProximal"]
+MESH MilkFrog_Surface surfaces=1 skin=true
+VERIFY_OK in 17 ms
