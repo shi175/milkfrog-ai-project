@@ -29,6 +29,14 @@
 |萤火夜潜|150 秒内收集并带回 8 只萤火|Ctrl 蹲伏，F 投石；每局 3 枚石子|
 |莲蓬弹射|12 次发射机会，穿环并落上目标叶计分|鼠标瞄准，空格蓄力并释放，A/D 空中微调|
 
+## 深度学习课程实验（实验一～四）
+
+同一门课程的四次深度学习实验，报告与可运行代码单独放在 [deep-learning/](deep-learning/)：
+
+- 实验报告：[deep-learning/reports/](deep-learning/reports/)，四份 PDF 共 45 页（A4、统一模板，含界面截图、代码分析与逐类结果）。
+- 完整代码：[deep-learning/code/](deep-learning/code/)，四个实验的 `lab1.py`～`lab4.py` 与共用工具 `lab_utils.py`、语料 `corpus.txt`。
+- 环境、运行命令与结果摘要：[deep-learning/README.md](deep-learning/README.md)。
+
 ## 复现与范围
 
 最终工程包含资源、着色器、音频生成脚本及自动检查脚本。Windows 可执行文件可按工程 README 自行导出；原始 EXE 约 106 MiB，不作为源码文件提交。
