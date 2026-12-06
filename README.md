@@ -4,7 +4,7 @@
 
 ## 演示与报告
 
-- [下载 Windows x64 Demo](https://github.com/shi175/milkfrog-ai-project/releases/tag/v1.0.0)：下载 ZIP 并解压，运行 `milkfrog-demo.exe`，无需安装 Godot。
+- [下载 Windows x64 Demo](https://github.com/shi175/milkfrog-ai-project/releases/tag/v1.0.1)：下载 ZIP 并解压，运行 `milkfrog-demo.exe`，无需安装 Godot。
 - [阅读完整项目报告 PDF](docs/project-report.pdf)：开发过程、实现说明、画面和测试分析。
 - [AI 辅助开发过程](docs/ai-development.md)、[验证与已知问题](docs/testing.md)。
 
