@@ -1,5 +1,5 @@
 extends SceneTree
-## Tests the same menu input events as a player. --qa keeps test results out of user saves.
+## Tests all 6 chapters with real mouse & keyboard events. --qa keeps test results out of user saves.
 var game
 var menu
 var failures := 0
@@ -37,7 +37,7 @@ func run():
     game = load("res://main.tscn").instantiate()
     root.add_child(game)
     menu = game.ui.menu_root
-    for index in [3, 2, 1, 0]:
+    for index in [5, 4, 3, 2, 1, 0]:
         var id: String = menu.IDS[index]
         game.records.clear()
         game.ui.show_menu("")
@@ -50,13 +50,13 @@ func run():
         game.ui.menu_pressed.emit()
     game.records.set_value("modes/send", "finished", false)
     game.records.set_value("modes/send", "legacy_time", 36.5)
-    game.records.set_value("modes/launch", "best_score", 16)
+    game.records.set_value("modes/catch", "best_score", 320)
     game.ui.show_menu("")
     check(menu.best.text.contains("36.5"), "legacy time shown")
     key(KEY_UP)
-    check(menu.selected == 3 and menu.best.text.contains("16 分"), "wrap up and load score on incomplete save")
+    check(menu.selected == 5 and menu.best.text.contains("320 分"), "wrap up and load score on incomplete save")
     key(KEY_ENTER)
-    check(game.mode_id == "launch" and game.state == game.State.PLAY, "keyboard directly starts last chapter")
+    check(game.mode_id == "catch" and game.state == game.State.PLAY, "keyboard directly starts sixth chapter")
     game._on_menu()
     game.select_mode("missing")
     check(game.state == game.State.MENU, "unknown id ignored")

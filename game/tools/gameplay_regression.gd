@@ -24,7 +24,7 @@ func nav(pos,rad=.20):
   if i==1199:print('NAV STUCK ',pos,' at ',p.position);return false
  key(KEY_SPACE,false);return true
 func run():
- g=load('res://main.tscn').instantiate();root.add_child(g);p=g.player;g.records.clear();g.ui.show_menu('');ck(g.ui.cards.size()==4,'four chapters in index')
+ g=load('res://main.tscn').instantiate();root.add_child(g);p=g.player;g.records.clear();g.ui.show_menu('');ck(g.ui.cards.size()==6,'six chapters in index')
  for n in 3:
   await start('send');var m=g.mode;g.camera.set_process(false);var path=[Vector3(-1.2,0,-30),Vector3(-3.4,0,-28.5),Vector3(-4.7,0,-26.2),Vector3(0,0,-28.6),Vector3(0,0,-20),Vector3(0,0,-11),Vector3(0,0,-1),Vector3(0,0,-11),Vector3(0,0,-20),Vector3(-3.6,0,-23.4),Vector3(-4,0,-22),Vector3(-5.3,0,-17.3),Vector3(0,0,-20),Vector3(0,0,-11),Vector3(0,0,-1),Vector3(1.2,0,-11),Vector3(1.3,0,-8),Vector3(-1,0,-6.5),Vector3(0,0,-1),Vector3(.8,0,-4.1),Vector3(-1.8,0,-2.8),Vector3(1.9,0,-2.6),Vector3(0,0,-1)]
   for pt in path:
@@ -59,5 +59,31 @@ func run():
   var r0=m.cfg.rings[m.index];var dir=m.vec(r0.pos)-p.position;g.camera.yaw=rad_to_deg(atan2(-dir.x,-dir.z));g.camera.pitch=-r0.angle;var frames=roundi((r0.speed-6.)/8.*1.5*60.);key(KEY_SPACE,true);await tk(frames);key(KEY_SPACE,false);await tk(5);var wait=0
   while m.shot and g.state==g.State.PLAY and wait<240:await physics_frame;wait+=1
   ck(m.index==i+1,'reference shot P'+str(i+1)+' accepted, index='+str(m.index));if m.index!=i+1:break
- ck(g.won and m.points()==16,'ten rings and ten landings');await menu();g.audio.stop_bgm();await tk(45);var wait_until=Time.get_ticks_msec()+380;while Time.get_ticks_msec()<wait_until:await process_frame
+ ck(g.won and m.points()==16,'ten rings and ten landings');await menu()
+ # Mode 5: Hop (青荷踏浪) regression: bounce pad, checkpoint, dewdrop pearl, summit win
+ await start('hop');m=g.mode
+ ck(m.pads.size()==14 and m.total_pearls==10,'hop arena 14 pads and 10 pearls')
+ p.global_position=m.pads[0].base+Vector3.UP*.14;p.velocity=Vector3.ZERO;await tk(6)
+ ck(p.velocity.y>6.0 or m.bounce_cd>0.0,'hop golden bounce pad launches frog')
+ p.global_position=m.pads[4].base+Vector3.UP*.14;p.velocity=Vector3.ZERO;await tk(6)
+ ck(m.checkpoint_idx>=5,'hop sky checkpoint activates')
+ var first_pearl=m.items[0];m.on_pickup(0,first_pearl);ck(m.pearls_got>=1 and p.speed_boost>1.1,'hop pearl gives time and speed buff')
+ var summit=m.items[999];m.on_pickup(999,summit);ck(g.won and m.points()>=110,'hop summit lotus clears stage');await menu()
+ # Mode 6: Catch (锦鲤戏莲) regression: spawn wave, combo multiplier, dash impulse, spirit fever, instant win
+ await start('catch');m=g.mode
+ ck(m.items.size()>=8 and m.birds.size()==2,'catch festival wave and two herons')
+ key(KEY_Q,true);await tk(3);key(KEY_Q,false)
+ ck(m.dash_cd>1.5,'catch Q frog lunge dash triggers')
+ var keys_list=m.items.keys()
+ for k_id in keys_list.slice(0,3):
+  if m.items.has(k_id): m.on_pickup(k_id,m.items[k_id])
+ ck(m.combo>=3 and g.score>50,'catch combo multiplier escalates score')
+ var safety=0
+ while g.state==g.State.PLAY and safety<20:
+  safety+=1
+  var ks=m.items.keys()
+  if ks.is_empty(): break
+  m.on_pickup(ks[0],m.items[ks[0]])
+ ck(g.won and g.score>=300,'catch festival reaches S-rank instant victory');await menu()
+ g.audio.stop_bgm();await tk(45);var wait_until=Time.get_ticks_msec()+380;while Time.get_ticks_msec()<wait_until:await process_frame
  g.queue_free();await process_frame;await process_frame;print('QA TOTAL FAIL ',failures);quit(1 if failures else 0)

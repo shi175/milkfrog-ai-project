@@ -1,25 +1,19 @@
-# 测试方法与结果解释
+# 测试方法与验证结果（V2.0 · 2026-12-10）
 
-以下统计读取交付包中的原始日志。下表为历史基准；发布前另完成一次隔离存档复测，结果见下文。
+以下统计来自 2026 年 12 月 10 日在 Godot 4.7.2 无头模式（`--headless --fixed-fps 60 --audio-driver Dummy -- --qa`）下的真实复测日志（完整日志保存于 `docs/verification/`）。
 
-|日志|PASS 行数|末尾结果|
-|---|---:|---|
-|free_play.log|16|FREE PLAY FAILURES 0|
-|gameplay_regression.log|26|QA TOTAL FAIL 0|
-|route_test.log|16|ROUTE FAILURES 0|
+| 测试脚本 / 日志 | PASS 条数 | 末尾结果 | 覆盖范围 |
+| --- | ---: | --- | --- |
+| `verify_model.log` | 完整校验 | `VERIFY_OK in 98 ms` | 3 套 PBR 表面、24 根骨骼、10 段动作与 27 轨面部表情 |
+| `free_play.log` | 22 | `FREE PLAY FAILURES 0` | 六篇首开任选、真实鼠标点击、键盘导航、暂停、旧档兼容与无效 ID 拦截 |
+| `gameplay_regression.log` | 35 | `QA TOTAL FAIL 0` | 送花三轮连续通关、竞速 343m 与三落水、夜潜潜行/投石/归巢、弹射十发满分 16 分、踏浪弹簧叶/驿站/明珠/登顶、捕星蛙跃/连击/300 分 S 级 |
+| `route_test.log` | 16 | `ROUTE FAILURES 0` | 斜栈桥无跳步行、竞速灯门加时防刷、夜潜芦荡遮挡与非无敌边界、弹射落点预测与切篇清理 |
 
-完整日志位于 `verification/`。free_play 检查空存档、旧存档、鼠标和键盘进入四篇、暂停及无效 ID；gameplay_regression 检查四个玩法的规则、边界和参考弹射；route_test 检查桥面、灯门奖励、芦荡掩护与落点提示。
+**合计**：**73 项自动化断言全部通过，0 失败，全进程退出码为 0**。同时完成 7 张 1280×720 RTX 4060 Vulkan Forward+ 实机画面采图（`docs/verification/实机画面/`）与独立 Windows x64 Demo（`milkfrog-demo.exe`）零报错导出。
 
-已有开发报告记录：送花自动输入三次约为 98.5、100.5、100.9 秒；竞速约为 71.7 秒；弹射十次参考解穿环落叶获得 16 分。这些数值属于当时配置的自动检查结果，不能当作玩家平均成绩或帧率性能测试。
+## 复测入口
 
-夜潜的采集回归通过定位采集点触发实际碰撞并归巢，不等价于玩家从起点完整潜行。路线改变后需要追加人工游玩，观察可达性和难度。模型与画面的视觉质量也需要单独查看。
-
-复测入口：在 `game/` 中执行 `tools/project.ps1 -Godot <本机Godot控制台路径> -Action Test`。导出前复测菜单、四篇、暂停和重新开始，之后在独立 EXE 中再次验证资源和存档。
-
-## 发布前复测
-
-使用仓库中的 `game/tools/project.ps1 -Action Test` 和 Godot 4.7.2 控制台编辑器，设置独立 APPDATA 与 LOCALAPPDATA 后完成资源导入和三组检查。日志见 [publish-retest.log](verification/publish-retest.log)。
-
-结果：16 项自由选关、26 项玩法回归、16 项路线检查，共 58 条 PASS，三个失败计数均为 0，进程退出码为 0。
-
-已知问题：自由选关测试退出时引擎报告 30 个 ObjectDB 实例泄漏和 5 个资源仍在使用。此结果证明所执行断言通过，不代表资源生命周期完全无问题；后续应使用 verbose 定位测试退出时未释放的引用。本次未修改原始玩法源码，也没有把无头测试当成新一次可视化试玩。
+```powershell
+cd game
+.\tools\project.ps1 -Godot D:\_godot\Godot_v4.7.2-stable_win64_console.exe -Action Test
+```

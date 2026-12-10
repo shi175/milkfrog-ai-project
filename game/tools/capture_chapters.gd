@@ -3,7 +3,10 @@ var g
 func _initialize():call_deferred('run')
 func run():
  g=load('res://main.tscn').instantiate();root.add_child(g);g.records.clear();var dest=OS.get_cmdline_user_args()[0]
- for id in ['send','race','night','launch']:
+ # Capture live 3D FolioMenu first
+ g._on_menu();await create_timer(1.2).timeout
+ await RenderingServer.frame_post_draw;root.get_texture().get_image().save_png(dest+'/menu.png')
+ for id in ['send','race','night','launch','hop','catch']:
   await g.stage_chapter_photo(id)
   await RenderingServer.frame_post_draw;root.get_texture().get_image().save_png(dest+'/'+id+'.png')
   for k in [KEY_SPACE,KEY_CTRL]:

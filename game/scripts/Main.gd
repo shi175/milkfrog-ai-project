@@ -37,7 +37,15 @@ var best_rating := "--"
 var cmd_args := PackedStringArray()
 
 const kit_type=preload("res://scripts/PondKit.gd")
-const MODES={"send":preload("res://modes/Send.gd"),"race":preload("res://modes/Race.gd"),"night":preload("res://modes/Night.gd"),"launch":preload("res://modes/Launch.gd")}
+const MODE_ORDER := ["send", "race", "night", "launch", "hop", "catch"]
+const MODES={
+ "send":preload("res://modes/Send.gd"),
+ "race":preload("res://modes/Race.gd"),
+ "night":preload("res://modes/Night.gd"),
+ "launch":preload("res://modes/Launch.gd"),
+ "hop":preload("res://modes/Hop.gd"),
+ "catch":preload("res://modes/Catch.gd"),
+}
 var cfg:Dictionary
 var records:=ConfigFile.new()
 var mode
@@ -56,8 +64,12 @@ func _ready():
  var kit=kit_type.new();terrain.add_child(kit);kit.architecture();player=_build_player();camera=_build_camera(player);player.camera=camera;_build_audio();_build_ui();player.jumped.connect(func(): audio.play('jump',-8);player.squash(true,1.));player.landed.connect(func(sp):audio.play('land',-10);player.squash(false,clampf(sp/9.,0.,1.));ripple(player.position));_on_menu();_handle_cli()
 func scenery():pass
 func lighting(_night):pass
+func set_atmosphere(_mood: String):pass
 func visual_tick(_dt):pass
 func ripple(_p):pass
+func get_next_mode_id() -> String:
+ var i := MODE_ORDER.find(mode_id)
+ return MODE_ORDER[(i + 1) % MODE_ORDER.size()] if i >= 0 else MODE_ORDER[0]
 
 # ------------------------------------------------------------- 材质与几何
 
@@ -345,10 +357,10 @@ func select_mode(id: String) -> void:
  mode_id = id
  _start_round()
 func _start_round():
- epoch+=1;stopped=false;slow_win=false;Engine.time_scale=1.;clear_mode();terrain.visible=mode_id in ['send','night'];terrain.process_mode=Node.PROCESS_MODE_INHERIT if terrain.visible else Node.PROCESS_MODE_DISABLED;lighting(mode_id=='night');score=0;elapsed=0.;won=false;time_left=float(cfg[mode_id].time_limit);var sp=cfg[mode_id].spawn;player.spawn_point=Vector3(sp[0],sp[1],sp[2]);player.respawn();player.rotation.y=PI;player.stamina=100.;player.locked_time=0.;player.special=mode_id in ['race','launch'];player.set_motion_state(false,true);mode=MODES[mode_id].new();add_child(mode);mode.setup(self,cfg[mode_id]);camera.cinematic=false;camera.auto_orbit=false;camera.yaw=158 if mode_id=="send" else 180;camera.pitch=-35 if mode_id=="launch" else -16;camera.distance=8.5;camera.pivot_height=1.6;state=State.PLAY;intro=1.2;player.active=false;audio.start_bgm();ui.show_hud();Input.mouse_mode=Input.MOUSE_MODE_CAPTURED;ui.toast(mode.intro_text,2.7)
+ epoch+=1;stopped=false;slow_win=false;Engine.time_scale=1.;clear_mode();terrain.visible=mode_id in ['send','night','hop','catch'];terrain.process_mode=Node.PROCESS_MODE_INHERIT if terrain.visible else Node.PROCESS_MODE_DISABLED;set_atmosphere('night' if mode_id=='night' else 'sunset' if mode_id=='hop' else 'twilight' if mode_id=='catch' else 'morning');score=0;elapsed=0.;won=false;time_left=float(cfg[mode_id].time_limit);var sp=cfg[mode_id].spawn;player.spawn_point=Vector3(sp[0],sp[1],sp[2]);player.respawn();player.rotation.y=PI;player.stamina=100.;player.locked_time=0.;player.speed_boost=1.0;player.dash_time=0.0;player.special=mode_id in ['race','launch'];player.set_motion_state(false,true);mode=MODES[mode_id].new();add_child(mode);mode.setup(self,cfg[mode_id]);camera.cinematic=false;camera.auto_orbit=false;camera.yaw=158 if mode_id in ["send","hop","catch"] else 180;camera.pitch=-35 if mode_id=="launch" else -16;camera.distance=8.5;camera.pivot_height=1.6;state=State.PLAY;intro=1.2;player.active=false;audio.start_bgm();ui.show_hud();Input.mouse_mode=Input.MOUSE_MODE_CAPTURED;ui.toast(mode.intro_text,2.7)
 func clear_mode():
  if is_instance_valid(mode):remove_child(mode);mode.queue_free()
- mode=null;collectibles.clear();player.carry_count=0;player.crouch=false;player.special=false;player.on_leaf=false;player.set_collision_mask_value(2,false);player.set_platform_floor_layers(4294967295)
+ mode=null;collectibles.clear();player.carry_count=0;player.crouch=false;player.special=false;player.on_leaf=false;player.speed_boost=1.0;player.dash_time=0.0;player.set_collision_mask_value(2,false);player.set_platform_floor_layers(4294967295)
 func _on_restart():_start_round()
 func _on_menu():
  epoch+=1;slow_win=false;stopped=false;Engine.time_scale=1.;clear_mode();state=State.MENU;terrain.show();terrain.process_mode=Node.PROCESS_MODE_INHERIT;lighting(false);camera.cinematic=true;player.active=false;player.set_motion_state(false,true);Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;audio.stop_bgm();ui.show_menu('')
@@ -361,7 +373,13 @@ func _end_round(win):
  if state!=State.PLAY:return
  won=win;state=State.RESULT;var tok=epoch;player.active=false;player.set_motion_state(false,true);Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;var sec='modes/'+mode_id;records.set_value(sec,'finished',true)
  if win:
-  records.set_value(sec,'best_time',minf(elapsed,records.get_value(sec,'best_time',1e7)));records.set_value(sec,'best_score',maxi(mode.points(),records.get_value(sec,'best_score',0)))
+  records.set_value(sec,'best_time',minf(elapsed,records.get_value(sec,'best_time',1e7)))
+  records.set_value(sec,'best_score',maxi(mode.points(),records.get_value(sec,'best_score',0)))
+  var cur_g: String = mode.grade()
+  var prev_g: String = str(records.get_value(sec,'best_grade',''))
+  var order := {'S':4,'A':3,'B':2,'C':1,'':0}
+  if order.get(cur_g,0) >= order.get(prev_g,0):
+   records.set_value(sec,'best_grade',cur_g)
  if not OS.get_cmdline_user_args().has('--qa') and not Array(cmd_args).any(func(x):return x.begins_with('--shot')):records.save(SAVE_PATH)
  audio.finish(win);ui.hud_root.hide();camera.shake(.18)
  if win:
@@ -467,6 +485,10 @@ func stage_chapter_photo(id: String) -> void:
   'launch':
    camera.yaw=173.;camera.pitch=-32.
    var press:=InputEventKey.new();press.physical_keycode=KEY_SPACE;press.keycode=KEY_SPACE;press.pressed=true;Input.parse_input_event(press);Input.flush_buffered_events()
+  'hop':
+   player.position=Vector3(14.6,9.2,-2.5);camera.yaw=125.;camera.pitch=-14.;camera.distance=7.2
+  'catch':
+   player.position=Vector3(-6.0,2.2,-17.0);camera.yaw=155.;camera.pitch=-18.;camera.distance=7.4
  await get_tree().create_timer(.84).timeout
 
 func _shot(path: String) -> void:

@@ -1,6 +1,6 @@
-Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+﻿Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-PASS four chapters in index
+PASS six chapters in index
 SEG (-1.2, 0.0, -30.0) at (-1.067461, 0.000312, -30.10559) carried=[0] score=0 t=0.68583333333333
 SEG (-3.4, 0.0, -28.5) at (-3.243505, 0.000312, -28.60755) carried=[0, 1] score=0 t=2.12166666666666
 SEG (-4.7, 0.0, -26.2) at (-4.610255, 0.000312, -26.34989) carried=[0, 1, 2] score=0 t=3.55749999999999
@@ -50,4 +50,13 @@ PASS reference shot P8 accepted, index=8
 PASS reference shot P9 accepted, index=9
 PASS reference shot P10 accepted, index=10
 PASS ten rings and ten landings
+PASS hop arena 14 pads and 10 pearls
+PASS hop golden bounce pad launches frog
+PASS hop sky checkpoint activates
+PASS hop pearl gives time and speed buff
+PASS hop summit lotus clears stage
+PASS catch festival wave and two herons
+PASS catch Q frog lunge dash triggers
+PASS catch combo multiplier escalates score
+PASS catch festival reaches S-rank instant victory
 QA TOTAL FAIL 0

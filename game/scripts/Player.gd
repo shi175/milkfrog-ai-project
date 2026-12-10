@@ -40,7 +40,17 @@ var sprinting=false
 var locked_time=0.
 var shove=Vector3.ZERO
 var pose_tween:Tween
+var speed_boost := 1.0
+var dash_time := 0.0
+var dash_dir := Vector3.ZERO
 func knock(dir):locked_time=.4;shove=dir*3.;velocity.y=.9;on_leaf=false
+func dash_impulse(dir: Vector3) -> void:
+ dash_time = 0.24
+ dash_dir = dir.normalized()
+ velocity.y = maxf(velocity.y, 3.6)
+ squash(true, 1.05)
+ if animator and animator.has_animation(&"dash"):
+  animator.play(&"dash", 0.06, 1.5)
 func squash(up,amount):
  if not model:return
  if pose_tween:pose_tween.kill()
@@ -51,7 +61,7 @@ func _clip(name_: StringName, rate := 1.0) -> void:
  elif animator and name_ in [&"walk",&"run"] and absf(animator.get_playing_speed()-rate)>.02:
   animator.play(name_,0.,rate)
 
-const EMOTES := { KEY_E: &"wave", KEY_2: &"laugh" }
+const EMOTES := { KEY_E: &"wave", KEY_2: &"laugh", KEY_3: &"cheer" }
 
 func _unhandled_key_input(e: InputEvent) -> void:
  if not active or not (e is InputEventKey) or not e.pressed or e.echo: return
@@ -140,6 +150,10 @@ func _physics_process(delta: float) -> void:
 
  if locked_time>0.:
   locked_time-=delta;velocity.x=shove.x;velocity.z=shove.z;velocity.y-=gravity*delta;move_and_slide();return
+ if dash_time>0.:
+  dash_time-=delta;velocity.x=dash_dir.x*9.8;velocity.z=dash_dir.z*9.8;velocity.y-=gravity*delta;move_and_slide()
+  rotation.y = lerp_angle(rotation.y, atan2(-dash_dir.x, -dash_dir.z), 1.0 - exp(-20.0 * delta))
+  return
  # ---- 输入 ----
  var ix := 0.0
  var iz := 0.0
@@ -176,7 +190,7 @@ func _physics_process(delta: float) -> void:
  sprinting=Input.is_key_pressed(KEY_SHIFT) and not tired and not crouch and carry_count==0 and dir.length_squared()>.01
  stamina=clampf(stamina+delta*(-30. if sprinting else 40. if on_leaf else 25.),0.,100.)
  if sprinting and stamina<20.:tired=true;sprinting=false;get_parent().audio.play('breath',-8);get_parent().ui.toast('慢走喘口气，再冲刺');squash(false,.8)
- var speed:float=1.1 if crouch else walk_speed*.92 if carry_count>0 else sprint_speed if sprinting else walk_speed
+ var speed:float=(1.1 if crouch else walk_speed*.92 if carry_count>0 else sprint_speed if sprinting else walk_speed)*speed_boost
  if not pose_tween or not pose_tween.is_running():model.scale=model.scale.lerp(Vector3(1.04,.74,1.04) if crouch else Vector3.ONE,clampf(delta*10.,0.,1.))
  velocity.x = dir.x * speed
  velocity.z = dir.z * speed
