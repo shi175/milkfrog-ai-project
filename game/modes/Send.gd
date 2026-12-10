@@ -46,7 +46,12 @@ func setup(ctx,config):
  kit.piece(self,'box',Vector3(2.4,5.76,-2.5),Vector3(1.45,.17,1.4),'ad7958')
  kit.solid(self,Vector3(2.55,7.0,-2.6),Vector3(1.3,.14,1.25))
  kit.piece(self,'box',Vector3(2.55,7.0,-2.6),Vector3(1.3,.14,1.25),'55756b')
- heron([Vector3(-11,3.2,-17),Vector3(-12,3.2,0),Vector3(8,3.2,-9)])
+ # Plan 1 §2.2: 3-tier difficulty heron count (易: 0, 中: 1, 难: 2)
+ var tier: String = level.get_ai_tier() if level.has_method("get_ai_tier") else "medium"
+ if tier != "easy":
+  heron([Vector3(-11,3.2,-17),Vector3(-12,3.2,0),Vector3(8,3.2,-9)])
+ if tier == "hard":
+  heron([Vector3(14,3.2,12),Vector3(-8,3.2,16),Vector3(12,3.2,-12)])
 
 func can_take(_id,k):
  if k=='hidden':
@@ -162,3 +167,10 @@ func grade():
 
 func summary():
  return '已送达 %d / 12　·　秘藏金莲 %d / 3　·　受击 %d'%[level.score,hidden,hits]
+
+func failure_hint() -> String:
+ if hits >= 2:
+  return "被苍鹭打断 %d 次，建议绕避巡逻扇区" % hits
+ if carried.size() > 0:
+  return "尚有 %d 朵花未送回金灯，满篮请尽快归亭" % carried.size()
+ return "已送达 %d / 12，善用 Shift 冲刺与斜栈桥可节省时间" % level.score

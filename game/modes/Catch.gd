@@ -5,6 +5,7 @@ extends "res://modes/Mode.gd"
 const TARGET_SCORE := 180
 const INSTANT_WIN_SCORE := 300
 
+var target_score := TARGET_SCORE
 var combo := 0
 var combo_timer := 0.0
 var fever_timer := 0.0
@@ -19,7 +20,9 @@ var active_meta: Dictionary = {}  # id -> {kind, base, phase, speed, amp}
 func setup(ctx, config):
 	super(ctx, config)
 	rng.seed = 20261209
-	intro_text = '华灯夜宴　·　连采河灯与跃水锦鲤，按 Q / 右键蛙跃冲刺，达 %d 分通关' % TARGET_SCORE
+	var tier: String = level.get_ai_tier() if level.has_method("get_ai_tier") else "medium"
+	target_score = 140 if tier == "easy" else 230 if tier == "hard" else TARGET_SCORE
+	intro_text = '华灯夜宴　·　连采河灯与跃水锦鲤，按 Q / 右键蛙跃冲刺，达 %d 分通关' % target_score
 	lamp_light(Vector3(0, 6.8, 0))
 	for p0 in [Vector3(-17, 3.6, -17), Vector3(17, 3.6, -17), Vector3(17, 3.6, 17), Vector3(-17, 3.6, 17)]:
 		lamp_light(p0)
@@ -123,8 +126,11 @@ func on_pickup(id, source):
 	player.play_pickup(source)
 	collected(source)
 
-	var pitch := minf(1.55, 0.95 + combo * 0.07)
-	level.audio.play('pickup', -4, pitch)
+	if level.audio.has_method("play_pickup_combo"):
+		level.audio.play_pickup_combo(combo)
+	else:
+		var pitch := minf(1.55, 0.95 + combo * 0.07)
+		level.audio.play('pickup', -4, pitch)
 	if kind == 'spirit':
 		level.ui.toast('五彩灵珠 +%d 分！疾风狂热 6 秒（自动吸珠）' % gained, 2.0)
 	elif combo >= 2:
@@ -198,9 +204,9 @@ func tick(dt):
 
 	think_birds(dt)
 
-	# When timer expires: clear if >= TARGET_SCORE!
+	# When timer expires: clear if >= target_score!
 	if level.time_left <= 0.05 and level.state == level.State.PLAY:
-		level._end_round(level.score >= TARGET_SCORE)
+		level._end_round(level.score >= target_score)
 
 func points():
 	return level.score
@@ -208,15 +214,23 @@ func points():
 func grade():
 	if level.score >= 300: return 'S'
 	if level.score >= 240: return 'A'
-	if level.score >= TARGET_SCORE: return 'B'
+	if level.score >= target_score: return 'B'
 	return 'C'
+
+func has_secret_stamp() -> bool:
+	return level.score >= 300
+
+func failure_hint() -> String:
+	if hits >= 2:
+		return "被苍鹭打断连击 %d 次，可用 Q 蛙跃拉开距离" % hits
+	return "本局 %d / %d 分，多抓五彩灵珠触发磁吸狂热更容易破关" % [level.score, target_score]
 
 func readout():
 	var left := '连击 ×%.1f' % _combo_mult() if combo >= 2 else ('疾风 %.1fs' % fever_timer if fever_timer > 0.0 else '蛙跃就绪 (Q)')
 	if dash_cd > 0.0 and combo < 2 and fever_timer <= 0.0:
 		left = '蛙跃冷却 %.1fs' % dash_cd
-	var tip := '目标 %d 分（300 分 S 级）　·　按 Q / 右键蛙跃冲刺' % TARGET_SCORE
-	if level.score >= TARGET_SCORE:
+	var tip := '目标 %d 分（300 分 S 级）　·　按 Q / 右键蛙跃冲刺' % target_score
+	if level.score >= target_score:
 		tip = '已达通关线！冲刺 300 分 S 级　·　已捕 %d 件' % caught_count
 	return [left, '%d 分' % level.score, tip]
 

@@ -170,11 +170,30 @@ func tick(dt):
 	# Forgiving recovery if player falls into water after climbing past checkpoint
 	if checkpoint_idx > 0 and player.position.y < 0.32 and player.is_on_floor():
 		falls += 1
+		var seg_k := checkpoint_idx
+		seg_fail_counts[seg_k] = int(seg_fail_counts.get(seg_k, 0)) + 1
 		level.ripple(player.position)
 		level.audio.play('land', -8)
 		player.global_position = checkpoint_pos
 		player.velocity = Vector3.ZERO
 		level.ui.toast('落水复归空中驿站', 1.3)
+
+func get_falls() -> int:
+	return falls
+
+func has_secret_stamp() -> bool:
+	return pearls_got >= total_pearls
+
+func failure_hint() -> String:
+	var worst_seg := 1
+	var worst_cnt := 0
+	for k in seg_fail_counts.keys():
+		if int(seg_fail_counts[k]) > worst_cnt:
+			worst_cnt = int(seg_fail_counts[k])
+			worst_seg = int(k)
+	if worst_cnt > 0:
+		return "第 %d 驿站段落水最多（%d 次），建议踏稳金叶再起跳" % [worst_seg, worst_cnt]
+	return "已攀至 %.1f m，优先借金色弹簧叶跃升更省时" % max_alt
 
 func points():
 	return pearls_got * 10 + (100 if level.won else 0)

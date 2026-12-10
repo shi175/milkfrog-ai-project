@@ -42,5 +42,55 @@ func run():
  g._on_menu();g.select_mode('launch');await ticks(82);m=g.mode
  check(m.surface_rings.size()==10 and m.surface_rings.filter(func(x):return x.visible).size()==1,'one active target leaf has scoring reticle')
  check(is_finite(m.projected_error) and m.readout()[2].contains('距叶心'),'landing prediction distance is finite and shown')
+ # Non-teleport input-driven walkthrough test for Hop (青荷踏浪) — Plan 1 §2.3 P0!
+ g._on_menu();g.select_mode('hop');await ticks(82);m=g.mode
+ g.camera.set_process(false)
+ var hop_targets: Array[Vector3] = []
+ for pad in m.pads:
+  hop_targets.append(pad.base)
+ hop_targets.append(m.summit_pos)
+ var reached_pads := 0
+ var ti := 0
+ var step_in_seg := 0
+ for total_step in 3600:
+  await physics_frame
+  if g.state != g.State.PLAY:
+   if g.won:
+    reached_pads = hop_targets.size()
+   break
+  step_in_seg += 1
+  if ti >= hop_targets.size():
+   break
+  var is_summit := (ti == hop_targets.size() - 1)
+  var cur_target: Vector3 = m.summit_pos if is_summit else m.pads[ti].body.position
+  var flat := Vector3(cur_target.x - p.position.x, 0.0, cur_target.z - p.position.z)
+  var dist_xz := flat.length()
+  if dist_xz > 0.12:
+   g.camera.look_at(g.camera.global_position + flat.normalized(), Vector3.UP)
+   key(KEY_W, true)
+   key(KEY_SHIFT, dist_xz > 0.9)
+  else:
+   key(KEY_W, false)
+   key(KEY_SHIFT, false)
+  var need_jump: bool = p.is_on_floor() and dist_xz > 0.75 and (cur_target.y - p.position.y > 0.15 or dist_xz > 1.7)
+  key(KEY_SPACE, need_jump and (step_in_seg % 16 == 2))
+  if not is_summit:
+   var pad_r: float = m.pads[ti].r
+   var is_bounce: bool = (m.pads[ti].kind == 'bounce')
+   var landed_pad: bool = dist_xz < pad_r * 0.85 and p.position.y >= cur_target.y - 0.10 and absf(p.position.y - cur_target.y) < 1.25
+   var bounced_off: bool = is_bounce and m.bounce_cd > 0.25 and dist_xz < pad_r + 0.6
+   if landed_pad or bounced_off:
+    reached_pads += 1
+    ti += 1
+    step_in_seg = 0
+  else:
+   if g.won:
+    reached_pads += 1
+    break
+  if step_in_seg > 420:
+   break
+ key(KEY_W, false); key(KEY_SHIFT, false); key(KEY_SPACE, false)
+ print('HOP_WALKTHROUGH reached=%d/%d max_alt=%.2f won=%s' % [reached_pads, hop_targets.size(), m.max_alt, str(g.won)])
+ check(reached_pads == hop_targets.size() and g.won, 'non-teleport real jumping climbs ALL 16 Hop pads to summit win!')
  g._on_menu();check(not is_instance_valid(g.mode),'mode-owned route objects detach on return')
  g.queue_free();await process_frame;await process_frame;print('ROUTE FAILURES ',errors);quit(1 if errors else 0)

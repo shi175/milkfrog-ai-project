@@ -53,13 +53,13 @@ func _build_environment() -> void:
 	env.sky = sk
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env_ref=env
-	env.ambient_light_color=Color("d5e7ff");env.ambient_light_energy=.24;env.tonemap_mode=Environment.TONE_MAPPER_ACES;env.tonemap_exposure=.97
-	env.fog_sun_scatter=.18;env.fog_light_energy=.44;env.fog_enabled=true;env.fog_light_color=Color("c4dce8");env.fog_density=.0052;env.fog_aerial_perspective=.68
-	env.volumetric_fog_enabled=true;env.volumetric_fog_density=.012;env.volumetric_fog_albedo=Color("8da6ba");env.volumetric_fog_anisotropy=.32;env.volumetric_fog_length=64.
-	env.volumetric_fog_ambient_inject=.24;env.volumetric_fog_sky_affect=.30;env.volumetric_fog_gi_inject=0.;env.volumetric_fog_detail_spread=2.3;env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY;env.adjustment_enabled=true;env.adjustment_contrast=1.08;env.adjustment_brightness=.96;env.adjustment_saturation=1.18;env.glow_enabled=true;env.glow_intensity=.60;env.glow_bloom=.12;env.glow_hdr_threshold=1.02;env.ssao_enabled=true;env.ssao_radius=1.4;env.ssao_intensity=1.55
-	env.ssr_enabled=true;env.ssr_max_steps=56;env.ssr_fade_in=.15;env.ssr_fade_out=2.;env.ssr_depth_tolerance=.35
+	env.ambient_light_color=Color("d5e7ff");env.ambient_light_energy=.24;env.tonemap_mode=Environment.TONE_MAPPER_AGX;env.tonemap_exposure=1.0
+	env.fog_sun_scatter=.18;env.fog_light_energy=.44;env.fog_enabled=true;env.fog_light_color=Color("c4dce8");env.fog_density=.0050;env.fog_aerial_perspective=.66
+	env.volumetric_fog_enabled=true;env.volumetric_fog_density=.011;env.volumetric_fog_albedo=Color("8da6ba");env.volumetric_fog_anisotropy=.32;env.volumetric_fog_length=64.
+	env.volumetric_fog_ambient_inject=.24;env.volumetric_fog_sky_affect=.30;env.volumetric_fog_gi_inject=0.;env.volumetric_fog_detail_spread=2.3;env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY;env.adjustment_enabled=true;env.adjustment_contrast=1.04;env.adjustment_brightness=1.0;env.adjustment_saturation=1.06;env.glow_enabled=true;env.glow_intensity=.48;env.glow_bloom=.10;env.glow_hdr_threshold=1.04;env.ssao_enabled=true;env.ssao_radius=1.4;env.ssao_intensity=1.45
+	env.ssr_enabled=true;env.ssr_max_steps=48;env.ssr_fade_in=.15;env.ssr_fade_out=2.;env.ssr_depth_tolerance=.35
 	var we=WorldEnvironment.new();we.environment=env;add_child(we)
-	sun_ref=DirectionalLight3D.new();sun_ref.rotation_degrees=Vector3(-23,-38,0);sun_ref.light_color=Color("ffdda8");sun_ref.light_specular=.28;sun_ref.light_energy=2.45;sun_ref.light_angular_distance=1.2;sun_ref.shadow_enabled=true;sun_ref.directional_shadow_max_distance=68;sun_ref.shadow_blur=1.2;sun_ref.light_volumetric_fog_energy=.34;add_child(sun_ref)
+	sun_ref=DirectionalLight3D.new();sun_ref.rotation_degrees=Vector3(-23,-38,0);sun_ref.light_color=Color("ffdda8");sun_ref.light_specular=.28;sun_ref.light_energy=2.45;sun_ref.light_angular_distance=1.2;sun_ref.shadow_enabled=true;sun_ref.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS;sun_ref.directional_shadow_max_distance=68;sun_ref.shadow_blur=1.2;sun_ref.light_volumetric_fog_energy=.34;add_child(sun_ref)
 	var hollow=FogVolume.new();hollow.size=Vector3(88,16,78);hollow.position=Vector3(0,3,-12);var fm=FogMaterial.new();fm.density=-.010;fm.edge_fade=.34;hollow.material=fm;add_child(hollow)
 	for i in 3:
 		var beam=SpotLight3D.new();beam.position=Vector3(9+i*3.4,9.2+i*.55,-17.5+i*2.2);add_child(beam);beam.look_at(beam.position+Vector3(-8.,-6.5,-2.5),Vector3.UP);beam.spot_range=21.;beam.spot_angle=6.2+i*1.8;beam.spot_angle_attenuation=1.5;beam.light_color=Color('ffdfa9');beam.light_energy=2.1;beam.light_volumetric_fog_energy=2.6;beam.shadow_enabled=false;shafts.append(beam)
@@ -207,14 +207,16 @@ func scenery():
 		var tail=kit.piece(k,'cone',Vector3(0,0,.52),Vector3(.24,.38,.08),'f6d9a8',Vector3(PI/2,0,0))
 		koi_school.append({'node':k,'tail':tail,'r':23.5+float(i%5)*2.7,'speed':(.14+float(i%3)*.045)*(1. if i%2==0 else -1.),'phase':i*TAU/14.,'depth':-.13-float(i%3)*.04})
 
-	# Warm floating lotus river lanterns drifting on the outer pond
+	# Warm vermilion-orange floating lotus river lanterns (Plan 1 §1.1: avoid clashing with yellow MilkFrog!)
 	var lant_root=Node3D.new();lant_root.name='RiverLanterns';add_child(lant_root)
 	for i in 16:
 		var ang=i*TAU/16.+.22;var rad=26.5 if i%2==0 else 33.5
 		var base_p=Vector3(cos(ang)*rad,.08,sin(ang)*rad)
 		var ln=Node3D.new();lant_root.add_child(ln);ln.position=base_p
-		kit.piece(ln,'cyl',Vector3.ZERO,Vector3(.58,.08,.58),'5f8a62')
-		kit.piece(ln,'ell',Vector3.UP*.18,Vector3(.38,.36,.38),'+ffd07e')
+		var l_base: MeshInstance3D = kit.piece(ln,'cyl',Vector3.ZERO,Vector3(.58,.08,.58),'5f8a62')
+		var l_orb: MeshInstance3D = kit.piece(ln,'ell',Vector3.UP*.18,Vector3(.38,.36,.38),'+e65c3a')
+		l_base.visibility_range_end = 56.0
+		l_orb.visibility_range_end = 64.0
 		river_lanterns.append({'node':ln,'base':base_p,'phase':i*.75})
 
 	# Drifting golden sunlight pollen / lotus petals across the arena
@@ -320,4 +322,26 @@ func set_atmosphere(mood: String):
 			water_mat.set_shader_parameter('night',0.)
 	env_ref.volumetric_fog_emission=Color('000000')
 	for beam in shafts:beam.visible=(mood in ['morning','sunset'])
-	for l in player.find_children('*','OmniLight3D',true,false):l.visible=(mood!='night')
+	# Keep a gentle character-only rim fill at night so MilkFrog stays crisp & readable (Plan 1 §1.3)
+	var lights := player.find_children('*','OmniLight3D',true,false)
+	for idx in lights.size():
+		var l := lights[idx] as OmniLight3D
+		l.visible = true
+		if mood == 'night':
+			l.light_energy = 0.42 if idx == 0 else 0.18
+			l.light_color = Color('b8d4ff') if idx == 0 else Color('ffe8b8')
+		else:
+			l.light_energy = 0.52
+			l.light_color = Color('fff2d8')
+	if player.has_method('set_skin_night_boost'):
+		player.set_skin_night_boost(0.10 if mood == 'night' else 0.05 if mood == 'twilight' else 0.03)
+
+func apply_quality_preset(level: int) -> void:
+	if env_ref == null:
+		return
+	# 0 = 低 (no vol fog / SSR / SSAO), 1 = 中 (SSAO only), 2 = 高 (full)
+	env_ref.volumetric_fog_enabled = (level >= 2)
+	env_ref.ssr_enabled = (level >= 2)
+	env_ref.ssao_enabled = (level >= 1)
+	if is_instance_valid(ambient_particles):
+		ambient_particles.amount = 24 if level == 0 else 40 if level == 1 else 55

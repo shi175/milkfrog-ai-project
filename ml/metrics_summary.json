@@ -1,0 +1,45 @@
+{
+  "dataset": {
+    "synthetic_bot_n": 2400,
+    "pilot_human_n": 48,
+    "split": "70/30 stratified"
+  },
+  "logistic_regression_bot": {
+    "auc": 0.9269,
+    "accuracy": 0.8556,
+    "f1": 0.74,
+    "brier": 0.098
+  },
+  "gbdt_bot": {
+    "auc": 0.9104,
+    "accuracy": 0.8431,
+    "f1": 0.7182,
+    "brier": 0.1092
+  },
+  "logistic_regression_pilot": {
+    "auc": 0.9184,
+    "accuracy": 0.8958,
+    "f1": 0.7826,
+    "brier": 0.0928
+  },
+  "gbdt_pilot": {
+    "auc": 0.8895,
+    "accuracy": 0.8542,
+    "f1": 0.6667,
+    "brier": 0.1135
+  },
+  "ablation_off": {
+    "mean_win_rate": 0.2958,
+    "std_win_rate": 0.2997,
+    "flow_zone_ratio": 0.2467,
+    "frustrated_ratio": 0.705,
+    "bored_ratio": 0.0483
+  },
+  "ablation_on": {
+    "mean_win_rate": 0.4375,
+    "std_win_rate": 0.2435,
+    "flow_zone_ratio": 0.5333,
+    "frustrated_ratio": 0.4483,
+    "bored_ratio": 0.0183
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "model_type": "logistic_regression_v3",
+  "trained_on": "2400_synthetic_bot_episodes_70_30_split",
+  "features": [
+    "pickups_per_min",
+    "hits",
+    "falls",
+    "max_seg_fails",
+    "elapsed_ratio",
+    "diff_mult",
+    "mode_base_diff"
+  ],
+  "mode_base_diff": {
+    "send": 0.0,
+    "launch": 0.15,
+    "race": 0.25,
+    "hop": 0.35,
+    "night": 0.45,
+    "catch": 0.2
+  },
+  "scaler_mean": [
+    6.787387,
+    2.924405,
+    2.770238,
+    2.466071,
+    0.827656,
+    1.032569,
+    0.23494
+  ],
+  "scaler_scale": [
+    2.899226,
+    2.143845,
+    2.026508,
+    2.162734,
+    0.168253,
+    0.146029,
+    0.143166
+  ],
+  "weights": [
+    0.985471,
+    -1.11942,
+    -0.748467,
+    -1.041067,
+    -0.229101,
+    -0.63279,
+    -0.160567
+  ],
+  "intercept": -2.256921,
+  "flow_target_low": 0.6,
+  "flow_target_high": 0.7,
+  "flow_target_mid": 0.65,
+  "max_step": 0.15,
+  "min_diff_mult": 0.75,
+  "max_diff_mult": 1.3,
+  "metrics_bot_test": {
+    "auc": 0.9269,
+    "accuracy": 0.8556,
+    "f1": 0.74,
+    "brier": 0.098
+  },
+  "metrics_pilot_human": {
+    "auc": 0.9184,
+    "accuracy": 0.8958,
+    "f1": 0.7826,
+    "brier": 0.0928
+  }
+}

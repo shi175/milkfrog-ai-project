@@ -53,7 +53,18 @@ func setup(ctx,config):
    var a=i*TAU/5.
    kit.piece(mark,'ell',Vector3(cos(a)*.17,.035,sin(a)*.17),Vector3(.24,.055,.12),'f3c7b1',Vector3(0,-a,0))
   surface_rings.append(mark)
- ghost=kit.piece(self,'tor',Vector3.ZERO,Vector3.ONE*.65,'+bde6a0')
+ # Plan 1 §3.4: Colorblind-friendly dual encoding (color + distinct shape: cross-ring when locked, diamond when off)
+ ghost=Node3D.new()
+ add_child(ghost)
+ var g_ring: MeshInstance3D = kit.piece(ghost,'tor',Vector3.ZERO,Vector3.ONE*.65,'+bde6a0')
+ g_ring.name = "Ring"
+ var g_cross1: MeshInstance3D = kit.piece(ghost,'box',Vector3.UP*.05,Vector3(0.75,0.06,0.12),'+9de19b')
+ g_cross1.name = "Cross1"
+ var g_cross2: MeshInstance3D = kit.piece(ghost,'box',Vector3.UP*.05,Vector3(0.12,0.06,0.75),'+9de19b')
+ g_cross2.name = "Cross2"
+ var g_diamond: MeshInstance3D = kit.piece(ghost,'box',Vector3.UP*.05,Vector3(0.55,0.12,0.55),'+f0bc78',Vector3(0,PI/4.0,0))
+ g_diamond.name = "Diamond"
+ g_diamond.visible = false
  for i in 12:
   trails.append(kit.piece(self,'ell',Vector3.ZERO,Vector3.ONE*.085,'+e8cb85'))
  reset()
@@ -108,7 +119,13 @@ func tick(dt):
   ghost.position.y=.25
   var delta_xz=ghost.position-land_nodes[index].position
   projected_error=Vector2(delta_xz.x,delta_xz.z).length()
-  ghost.material_override=kit.material('+9de19b' if projected_error<=.9 else '+f0bc78')
+  var locked_on: bool = projected_error <= 0.9
+  ghost.get_node("Ring").material_override = kit.material('+9de19b' if locked_on else '+f0bc78')
+  ghost.get_node("Cross1").visible = locked_on
+  ghost.get_node("Cross2").visible = locked_on
+  ghost.get_node("Diamond").visible = not locked_on
+  if not locked_on:
+   ghost.get_node("Diamond").rotation.y = active_age * 2.8
   if not down and prev:
    attempts-=1
    shot=true
@@ -164,3 +181,9 @@ func readout():
 
 func summary():
  return '穿环 %d / 10　·　得分 %d / 16　·　剩余 %d 次'%[index,points(),attempts]
+
+func has_secret_stamp() -> bool:
+ return bonus >= 4
+
+func failure_hint() -> String:
+ return "停在第 %d 环，建议等落点光标变成绿色十字再松开空格" % (index + 1)

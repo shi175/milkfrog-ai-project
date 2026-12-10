@@ -1,47 +1,64 @@
 extends Control
-## Exquisite 6-Chapter Chinese Folio Menu over live 3D rotating pond panorama.
+## Exquisite V3.0 Chinese Folio Menu over live 3D rotating pond panorama.
+## Features: Embedded OFL fonts, smooth hover animations, 3-stamp passport per chapter,
+## Difficulty selector (自动AI/易/中/难), Bone-Cosmetics Wardrobe (莲子兑换), and Settings shortcut.
 
 signal chapter_pressed(id: String)
+signal settings_requested
 
 const PAGE := Vector2(1280, 720)
-const IDS := ["send", "race", "night", "launch", "hop", "catch"]
+const FONT_SERIF := preload("res://fonts/title_serif.ttf")
+const FONT_SANS := preload("res://fonts/body_sans.otf")
+const FONT_MONO := preload("res://fonts/mono_num.ttf")
+
+# Recommended learning curve order (Plan 1 §2.2): 送花 -> 弹射 -> 竞速 -> 踏浪 -> 夜潜 -> 捕星
+const IDS := ["send", "launch", "race", "hop", "night", "catch"]
 const TAGS := [
 	"取花  ·  归亭",
-	"掌舵  ·  跃障",
-	"潜行  ·  引鹭",
 	"蓄力  ·  穿环",
+	"掌舵  ·  竞舟",
 	"踏叶  ·  登顶",
+	"潜行  ·  引鹭",
 	"蛙跃  ·  捕星",
 ]
 const DESCS := [
 	"晨雾荷塘中采摘十二朵荷花送回三层莲心阁，每篮三朵，留意巡逻苍鹭与三朵秘藏金莲。",
-	"驾乘莲叶轻舟顺流而下，掌舵穿过三道青灯门赢取加时，岔口可按 W 抄石墩近路。",
-	"星月夜幕下采集八只萤火归巢，善用青灯芦荡按 Ctrl 隐蔽，并按 F 投石引开苍鹭。",
-	"登台俯仰瞄准、按住空格蓄力弹射，结合风偏预测穿环落叶，连中三环享额外加分。",
-	"霞光暮色中沿十四片旋转巨荷与弹性金叶螺旋腾跃，收集晨露明珠，登顶摘取金冠天莲。",
-	"华灯夜宴街机挑战：连采河灯、跃水锦鲤与五彩灵珠倍增连击，按 Q 或右键蛙跃冲刺。",
+	"登台俯仰瞄准、按住空格蓄力弹射，结合风偏与绿十字双编码预测穿环落叶，连中三环加分。",
+	"驾乘莲叶轻舟顺流而下，与个人幽灵舟及 AI 对手舟同场竞速，穿青灯门加时、按 W 抄近路。",
+	"霞光暮色中沿十五片重算可达的巨荷与弹性金叶螺旋腾跃，收集晨露明珠，登顶摘取金冠天莲。",
+	"星月夜幕下采集八只萤火归巢，善用青灯芦荡按 Ctrl 隐蔽，并按 F 投石引开智能苍鹭。",
+	"华灯夜宴街机挑战：连采河灯、跃水锦鲤与五彩灵珠倍增连击，按 Q 或右键蛙跃疾冲。",
 ]
 const CONTROLS := [
-	"WASD 移动  ·  Space 跳跃  ·  Shift 冲刺  ·  Ctrl 采秘藏",
-	"A / D 掌舵  ·  Shift 划桨  ·  Space 跃障  ·  W 近路",
-	"WASD 移动  ·  Ctrl 芦荡隐蔽  ·  F 投石引鹭",
-	"鼠标 瞄准  ·  按住 Space 蓄力释放  ·  A / D 空中微调",
-	"WASD 移动  ·  Space 跳跃  ·  踏金叶自动高跃",
-	"WASD 移动  ·  Q / 右键 蛙跃疾冲  ·  Shift 冲刺",
+	"WASD 移动 · Space 跳跃 · Shift 冲刺 · Ctrl 采秘藏",
+	"鼠标 瞄准 · 按住 Space 蓄力释放 · A / D 空中微调",
+	"A / D 掌舵 · Shift 划桨 · Space 跃障 · W 近路",
+	"WASD 移动 · Space 跳跃 · 踏金叶自动高跃",
+	"WASD 移动 · Ctrl 芦荡隐蔽 · F 投石引鹭",
+	"WASD 移动 · Q / 右键 蛙跃疾冲 · Shift 冲刺",
 ]
 const ROMAN := ["I", "II", "III", "IV", "V", "VI"]
+const DIFF_OPTS := [
+	{"id": "auto", "label": "自动 AI"},
+	{"id": "easy", "label": "易"},
+	{"id": "normal", "label": "中"},
+	{"id": "hard", "label": "难"},
+]
+
 const INK := Color("fbf6ea")
 const GOLD := Color("e6c278")
 const JADE := Color("8ad4b8")
 const MUTED := Color("c8c4b2")
-const DEFAULT_NOTE := "六篇游记首开任选，点击或按 Enter 即刻启程"
+const CRIMSON := Color("963529")
 
 var cards: Dictionary = {}
 var page := Control.new()
 var names: Array[Label] = []
 var statuses: Array[Label] = []
 var badges: Array[Label] = []
+var stamps_lbls: Array[Label] = []
 var row_bgs: Array[Panel] = []
+var row_tweens: Array = []
 var marker := Polygon2D.new()
 var folio: Label
 var progress_lbl: Label
@@ -49,30 +66,32 @@ var best: Label
 var desc_lbl: Label
 var ctrl_lbl: Label
 var note: Label
+var seeds_lbl: Label
+var diff_btns := {}
+var cos_btns := {}
 var selected := 0
 var records: ConfigFile
+var host_ref: Node
+
 var serif := FontVariation.new()
-var small_type := SystemFont.new()
+var small_type: FontFile = FONT_SANS
+var mono_type: FontFile = FONT_MONO
 var active_row_style: StyleBoxFlat
 var idle_row_style: StyleBoxEmpty
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var family := SystemFont.new()
-	family.font_names = PackedStringArray(["STZhongsong", "华文中宋", "SimSun", "Noto Serif CJK SC"])
-	serif.base_font = family
-	serif.variation_embolden = 0.7
-	small_type.font_names = PackedStringArray(["Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI"])
-	small_type.font_weight = 500
+	serif.base_font = FONT_SERIF
+	serif.variation_embolden = 0.45
 
 	# Atmospheric translucent ink-jade vignette over live 3D rotating pond camera
 	var veil_grad := Gradient.new()
-	veil_grad.offsets = PackedFloat32Array([0.0, 0.32, 0.56, 1.0])
+	veil_grad.offsets = PackedFloat32Array([0.0, 0.34, 0.58, 1.0])
 	veil_grad.colors = PackedColorArray([
-		Color(0.05, 0.09, 0.08, 0.80),
-		Color(0.05, 0.09, 0.08, 0.24),
-		Color(0.05, 0.09, 0.08, 0.42),
-		Color(0.04, 0.08, 0.07, 0.86),
+		Color(0.05, 0.09, 0.08, 0.84),
+		Color(0.05, 0.09, 0.08, 0.28),
+		Color(0.05, 0.09, 0.08, 0.46),
+		Color(0.04, 0.08, 0.07, 0.88),
 	])
 	var veil_tex := GradientTexture2D.new()
 	veil_tex.gradient = veil_grad
@@ -86,24 +105,12 @@ func _ready() -> void:
 	add_child(veil)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	# Bottom soft ink mist for footer readability
-	var bot_grad := Gradient.new()
-	bot_grad.colors = PackedColorArray([Color(0.04, 0.07, 0.06, 0.0), Color(0.04, 0.07, 0.06, 0.78)])
-	var bot_tex := GradientTexture2D.new()
-	bot_tex.gradient = bot_grad
-	bot_tex.fill_from = Vector2(0.5, 0.62)
-	bot_tex.fill_to = Vector2(0.5, 1.0)
-	var bot_veil := TextureRect.new()
-	bot_veil.texture = bot_tex
-	bot_veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bot_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bot_veil)
-	bot_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
 	active_row_style = StyleBoxFlat.new()
-	active_row_style.bg_color = Color(0.11, 0.20, 0.17, 0.62)
-	active_row_style.border_color = Color(0.90, 0.76, 0.47, 0.85)
+	active_row_style.bg_color = Color("12221e", 0.85)
+	active_row_style.border_color = Color("d8b062", 0.92)
 	active_row_style.border_width_left = 3
+	active_row_style.border_width_top = 1
+	active_row_style.border_width_bottom = 1
 	active_row_style.set_corner_radius_all(6)
 	idle_row_style = StyleBoxEmpty.new()
 
@@ -114,7 +121,7 @@ func _ready() -> void:
 	_fit()
 	_make_masthead()
 	_make_chapters()
-	_make_detail_card()
+	_make_detail_and_meta()
 	_make_footer()
 
 func _fit() -> void:
@@ -149,19 +156,38 @@ func _rule(x: float, y: float, w: float, h: float, ink: Color) -> void:
 	line.color = ink
 	page.add_child(line)
 
-func _fade_rule(x: float, y: float, w: float, h: float, vertical: bool) -> void:
-	var gradient := Gradient.new()
-	gradient.colors = PackedColorArray([Color("d4b474b8") if vertical else Color("dad7bf44"), Color("b6ab7b0a")])
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill_to = Vector2.DOWN if vertical else Vector2.RIGHT
-	var line := TextureRect.new()
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	line.texture = texture
-	line.position = Vector2(x, y)
-	line.size = Vector2(w, h)
-	page.add_child(line)
+func _pill_btn(parent: Control, label_txt: String, box: Rect2, pts := 12) -> Button:
+	var b := Button.new()
+	b.text = label_txt
+	b.position = box.position
+	b.size = box.size
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_theme_font_override("font", small_type)
+	b.add_theme_font_size_override("font_size", pts)
+	b.add_theme_color_override("font_color", INK)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color("12221e", 0.82)
+	st.border_color = Color("d8b062", 0.55)
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(6)
+	var hov := st.duplicate() as StyleBoxFlat
+	hov.bg_color = Color("1f3830", 0.94)
+	hov.border_color = Color("f0ca7d", 0.95)
+	b.add_theme_stylebox_override("normal", st)
+	b.add_theme_stylebox_override("hover", hov)
+	b.add_theme_stylebox_override("pressed", hov)
+	b.add_theme_stylebox_override("focus", hov)
+	parent.add_child(b)
+	return b
+
+func _style_pill_active(b: Button, on: bool) -> void:
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color("d8b062", 0.92) if on else Color("12221e", 0.80)
+	st.border_color = Color("fff0c2") if on else Color("d8b062", 0.45)
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(6)
+	b.add_theme_stylebox_override("normal", st)
+	b.add_theme_color_override("font_color", Color("16221d") if on else INK)
 
 func _make_masthead() -> void:
 	var frame := Color("cfa86b48")
@@ -170,7 +196,6 @@ func _make_masthead() -> void:
 	_rule(24, 695, 1232, 1, frame)
 	_rule(24, 25, 1, 670, frame)
 	_rule(1255, 25, 1, 670, frame)
-	# Ornate corner brackets
 	for cx in [24, 1230]:
 		_rule(cx, 24, 26, 2, corner)
 		_rule(cx, 694, 26, 2, corner)
@@ -182,36 +207,41 @@ func _make_masthead() -> void:
 	masthead.texture = preload("res://art/folio_title.png")
 	masthead.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	masthead.accessibility_name = "奶蛙收集大作战"
-	masthead.position = Vector2(82, 86)
+	masthead.position = Vector2(72, 62)
 	page.add_child(masthead)
-	_fade_rule(156, 88, 1, 310, true)
 
-	# Crimson-gold seal stamp beside title (clear of folio_title.png vertical subtitle)
+	# Crimson-gold seal stamp
 	var seal := Panel.new()
 	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	seal.position = Vector2(218, 96)
-	seal.size = Vector2(36, 118)
+	seal.position = Vector2(212, 70)
+	seal.size = Vector2(36, 114)
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color("963529d8")
-	st.border_color = Color("e8c47a")
+	st.bg_color = Color(CRIMSON, 0.88)
+	st.border_color = GOLD
 	st.set_border_width_all(1)
 	st.set_corner_radius_all(4)
 	seal.add_theme_stylebox_override("panel", st)
 	page.add_child(seal)
-	_text(seal, "荷\n塘\n游\n记", Rect2(0, 4, 36, 110), serif, 15, Color("fbead2"), HORIZONTAL_ALIGNMENT_CENTER)
-	_text(page, "GRAND LOTUS EDITION  ·  V2.0", Rect2(218, 224, 260, 22), small_type, 10, Color("e0cba0"))
+	_text(seal, "荷\n塘\n游\n记", Rect2(0, 2, 36, 110), serif, 15, Color("fbead2"), HORIZONTAL_ALIGNMENT_CENTER)
+	_text(page, "GRAND LOTUS EDITION · V3.0", Rect2(212, 192, 270, 22), mono_type, 11, Color("e0cba0"))
+
+	# Top-right Settings button & Lotus Seeds counter
+	var btn_set := _pill_btn(page, "⚙ 设置", Rect2(1110, 40, 88, 30), 13)
+	btn_set.pressed.connect(func(): settings_requested.emit())
 
 func _make_chapters() -> void:
-	_text(page, "游　记　·　六　篇", Rect2(688, 72, 210, 26), small_type, 12, GOLD)
-	folio = _text(page, "", Rect2(940, 72, 240, 26), small_type, 11, Color("dfd0a8"), HORIZONTAL_ALIGNMENT_RIGHT)
+	_text(page, "游　记　·　六　篇（推荐进阶顺序）", Rect2(666, 76, 300, 24), small_type, 13, GOLD)
+	folio = _text(page, "", Rect2(970, 76, 228, 24), mono_type, 12, Color("dfd0a8"), HORIZONTAL_ALIGNMENT_RIGHT)
 	var empty := StyleBoxEmpty.new()
+	row_tweens.resize(IDS.size())
 	for i in IDS.size():
-		var y := 112 + 76 * i
-		_rule(688, y, 492, 1, Color("e6c27866") if i == 0 else Color("e2dcc12e"))
+		var y := 110 + 78 * i
+		_rule(666, y, 532, 1, Color("e6c27866") if i == 0 else Color("e2dcc12e"))
 		var bg := Panel.new()
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bg.position = Vector2(676, y + 4)
-		bg.size = Vector2(508, 68)
+		bg.position = Vector2(658, y + 4)
+		bg.size = Vector2(544, 70)
+		bg.pivot_offset = Vector2(272, 35)
 		bg.add_theme_stylebox_override("panel", idle_row_style)
 		page.add_child(bg)
 		row_bgs.append(bg)
@@ -221,47 +251,112 @@ func _make_chapters() -> void:
 		for state_name in ["normal", "focus", "hover", "pressed", "disabled", "hover_pressed"]:
 			btn.add_theme_stylebox_override(state_name, empty)
 		page.add_child(btn)
-		btn.position = Vector2(666, y + 1)
-		btn.size = Vector2(522, 74)
+		btn.position = Vector2(654, y + 2)
+		btn.size = Vector2(552, 74)
 		btn.mouse_entered.connect(_hover.bind(i))
 		btn.focus_entered.connect(_select.bind(i))
 		btn.pressed.connect(_activate.bind(i))
 		cards[IDS[i]] = btn
 
-		_text(btn, "0%d" % (i + 1), Rect2(26, 26, 30, 22), small_type, 11, GOLD)
-		names.append(_text(btn, "", Rect2(66, 12, 230, 48), serif, 25, INK))
-		statuses.append(_text(btn, "", Rect2(276, 22, 152, 28), small_type, 13, GOLD, HORIZONTAL_ALIGNMENT_RIGHT))
-		badges.append(_text(btn, "", Rect2(440, 22, 66, 28), small_type, 12, JADE, HORIZONTAL_ALIGNMENT_CENTER))
-	_rule(688, 112 + 76 * IDS.size(), 492, 1, Color("e2dcc13a"))
+		_text(btn, "0%d" % (i + 1), Rect2(18, 25, 28, 24), mono_type, 12, GOLD)
+		names.append(_text(btn, "", Rect2(54, 12, 200, 48), serif, 24, INK))
+		statuses.append(_text(btn, "", Rect2(246, 14, 148, 26), small_type, 13, GOLD, HORIZONTAL_ALIGNMENT_RIGHT))
+		stamps_lbls.append(_text(btn, "☆☆☆", Rect2(246, 42, 148, 20), small_type, 12, Color("d8b062"), HORIZONTAL_ALIGNMENT_RIGHT))
+		badges.append(_text(btn, "", Rect2(414, 22, 118, 28), small_type, 13, JADE, HORIZONTAL_ALIGNMENT_CENTER))
+	_rule(666, 110 + 78 * IDS.size(), 532, 1, Color("e2dcc13a"))
 	marker.polygon = PackedVector2Array([Vector2(0, -5), Vector2(5, 0), Vector2(0, 5), Vector2(-5, 0)])
 	marker.color = GOLD
 	page.add_child(marker)
 
-func _make_detail_card() -> void:
+func _make_detail_and_meta() -> void:
+	# Frosted silk-jade detail card (positioned cleanly below vertical masthead folio_title.png!)
 	var card := Panel.new()
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.position = Vector2(78, 434)
-	card.size = Vector2(510, 178)
+	card.position = Vector2(64, 434)
+	card.size = Vector2(548, 128)
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.08, 0.14, 0.13, 0.72)
-	st.border_color = Color(0.86, 0.72, 0.45, 0.55)
+	st.bg_color = Color("12221e", 0.86)
+	st.border_color = Color("d8b062", 0.65)
 	st.set_border_width_all(1)
 	st.border_width_top = 2
 	st.set_corner_radius_all(8)
 	card.add_theme_stylebox_override("panel", st)
 	page.add_child(card)
 
-	progress_lbl = _text(card, "游 记 进 度　0 / 6", Rect2(20, 14, 220, 24), small_type, 12, JADE)
-	best = _text(card, "", Rect2(220, 14, 270, 24), small_type, 13, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	desc_lbl = _text(card, "", Rect2(20, 48, 470, 74), small_type, 14, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
-	ctrl_lbl = _text(card, "", Rect2(20, 134, 470, 28), small_type, 12, Color("c4d9ce"))
+	progress_lbl = _text(card, "游记印章 0 / 18", Rect2(16, 8, 240, 22), small_type, 13, JADE)
+	best = _text(card, "", Rect2(260, 8, 272, 22), mono_type, 13, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	desc_lbl = _text(card, "", Rect2(16, 34, 516, 62), small_type, 14, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	ctrl_lbl = _text(card, "", Rect2(16, 98, 516, 22), small_type, 12, Color("c4d9ce"))
+
+	# Difficulty + Cosmetics Panel (Plan 1 §2.1 & §2.2 & §4)
+	var meta := Panel.new()
+	meta.position = Vector2(64, 570)
+	meta.size = Vector2(548, 76)
+	var mst := st.duplicate() as StyleBoxFlat
+	mst.border_width_top = 1
+	meta.add_theme_stylebox_override("panel", mst)
+	page.add_child(meta)
+
+	_text(meta, "难度与 AI 助力", Rect2(14, 8, 118, 24), small_type, 12, GOLD)
+	var dx := 136.0
+	for opt in DIFF_OPTS:
+		var bw := 78.0 if opt.id == "auto" else 48.0
+		var b := _pill_btn(meta, opt.label, Rect2(dx, 6, bw, 26), 12)
+		var did: String = opt.id
+		b.pressed.connect(func():
+			if host_ref:
+				host_ref.difficulty_mode = did
+				host_ref.save_user_data()
+				_refresh_meta_controls()
+		)
+		diff_btns[did] = b
+		dx += bw + 6.0
+
+	seeds_lbl = _text(meta, "✿ 莲子 60", Rect2(416, 8, 118, 24), mono_type, 12, Color("f6d57a"), HORIZONTAL_ALIGNMENT_RIGHT)
+
+	_text(meta, "奶蛙装扮衣橱", Rect2(14, 42, 112, 24), small_type, 12, JADE)
+	var cx := 136.0
+	for item in [
+		{"id": "none", "label": "原初"},
+		{"id": "lotus_hat", "label": "荷叶帽"},
+		{"id": "golden_bell", "label": "金铃铛"},
+		{"id": "red_scarf", "label": "红围巾"},
+	]:
+		var b := _pill_btn(meta, item.label, Rect2(cx, 40, 94, 26), 12)
+		var cid: String = item.id
+		b.pressed.connect(func():
+			if host_ref and host_ref.has_method("try_equip_or_buy_cosmetic"):
+				var msg: String = host_ref.try_equip_or_buy_cosmetic(cid)
+				if msg != "":
+					note.text = msg
+				_refresh_meta_controls()
+		)
+		cos_btns[cid] = b
+		cx += 98.0
 
 func _make_footer() -> void:
-	_text(page, "↑ / ↓  切换游记　•　Enter / 点击  出发　•　E / 2 / 3  奶蛙表情　•　Esc  暂停", Rect2(78, 642, 620, 30), small_type, 12, Color("c2c4b4"))
-	_fade_rule(655, 657, 170, 1, false)
-	note = _text(page, DEFAULT_NOTE, Rect2(760, 642, 424, 30), small_type, 12, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	_text(page, "↑/↓ 选篇 · Enter 出发 · E/2/3/4 表情(长按2笑倒) · Esc 暂停", Rect2(64, 650, 620, 28), small_type, 12, Color("c2c4b4"))
+	note = _text(page, "六篇首开任选 · 含 AI 自适应难度与奶蛙狂笑彩蛋", Rect2(690, 650, 508, 28), small_type, 12, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+
+func _refresh_meta_controls() -> void:
+	if not host_ref:
+		return
+	for did in diff_btns.keys():
+		_style_pill_active(diff_btns[did], host_ref.difficulty_mode == did)
+	seeds_lbl.text = "✿ 莲子 %d" % int(host_ref.lotus_seeds)
+	for item in host_ref.COSMETIC_CATALOG:
+		var cid: String = item.id
+		if not cos_btns.has(cid):
+			continue
+		var b: Button = cos_btns[cid]
+		var unlocked: bool = cid in host_ref.unlocked_cosmetics
+		var equipped: bool = host_ref.equipped_cosmetic == cid
+		var short_n := "原初" if cid == "none" else "荷叶帽" if cid == "lotus_hat" else "金铃铛" if cid == "golden_bell" else "红围巾"
+		b.text = ("✓ " + short_n) if equipped else (short_n if unlocked else "%s(%d)" % [short_n, int(item.cost)])
+		_style_pill_active(b, equipped)
 
 func refresh(host: Node) -> void:
+	host_ref = host
 	records = host.records
 	var cleared := 0
 	for i in IDS.size():
@@ -272,17 +367,23 @@ func refresh(host: Node) -> void:
 		names[i].text = host.cfg[id].name
 		statuses[i].text = TAGS[i]
 		var sec := "modes/" + id
+		var s_clear: bool = records.get_value(sec, "stamp_clear", false)
+		var s_fast: bool = records.get_value(sec, "stamp_fast", false)
+		var s_sec: bool = records.get_value(sec, "stamp_secret", false)
+		stamps_lbls[i].text = ("★" if s_clear else "☆") + ("★" if s_fast else "☆") + ("★" if s_sec else "☆")
 		var done: bool = records.get_value(sec, "finished", false) and (records.has_section_key(sec, "best_time") or records.has_section_key(sec, "best_score"))
 		if done:
 			cleared += 1
 			var g := str(records.get_value(sec, "best_grade", "通关"))
-			badges[i].text = "[ %s ]" % g if g.length() == 1 else "已通关"
+			badges[i].text = "「 %s 级 」" % g if g.length() == 1 else "已通关"
 			badges[i].add_theme_color_override("font_color", GOLD if g == "S" else JADE)
 		else:
-			badges[i].text = "新篇" if i >= 4 else "未挑战"
-			badges[i].add_theme_color_override("font_color", Color("f2a88c") if i >= 4 else Color("8a968e"))
+			badges[i].text = "待启程"
+			badges[i].add_theme_color_override("font_color", Color("9aa69e"))
 		btn.accessibility_name = names[i].text + "，" + TAGS[i]
-	progress_lbl.text = "游 记 进 度　%d / %d" % [cleared, IDS.size()]
+	var st_tot: Vector2i = host.get_total_stamps() if host.has_method("get_total_stamps") else Vector2i(cleared, 18)
+	progress_lbl.text = "通关 %d / 6  ·  印章 %d / %d" % [cleared, st_tot.x, st_tot.y]
+	_refresh_meta_controls()
 	cards[IDS[selected]].grab_focus()
 	_select(selected)
 
@@ -290,16 +391,22 @@ func _select(index: int) -> void:
 	if not records:
 		return
 	selected = index
-	marker.position = Vector2(666, 150 + 76 * index)
+	marker.position = Vector2(648, 148 + 78 * index)
 	folio.text = "F O L I O   " + ROMAN[index]
 	for i in IDS.size():
-		names[i].add_theme_color_override("font_color", INK if i == index else MUTED)
-		statuses[i].add_theme_color_override("font_color", GOLD if i == index else Color("cab892"))
-		row_bgs[i].add_theme_stylebox_override("panel", active_row_style if i == index else idle_row_style)
-	best.text = "最 佳 记 录　" + _record_text(IDS[index])
+		var active_row := (i == index)
+		names[i].add_theme_color_override("font_color", INK if active_row else MUTED)
+		statuses[i].add_theme_color_override("font_color", GOLD if active_row else Color("cab892"))
+		row_bgs[i].add_theme_stylebox_override("panel", active_row_style if active_row else idle_row_style)
+		# Plan 1 §3.3: 0.12s smooth hover scale 1.0 -> 1.02
+		if row_tweens[i] is Tween:
+			(row_tweens[i] as Tween).kill()
+		var tw := create_tween()
+		tw.tween_property(row_bgs[i], "scale", Vector2(1.02, 1.02) if active_row else Vector2.ONE, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		row_tweens[i] = tw
+	best.text = "最佳  " + _record_text(IDS[index])
 	desc_lbl.text = DESCS[index]
 	ctrl_lbl.text = "操作：" + CONTROLS[index]
-	note.text = DEFAULT_NOTE
 
 func _record_text(id: String) -> String:
 	var section := "modes/" + id
@@ -309,7 +416,7 @@ func _record_text(id: String) -> String:
 		return "%.1f 秒" % records.get_value(section, "best_time")
 	if id == "send" and records.has_section_key(section, "legacy_time"):
 		return "旧版 %.1f 秒" % records.get_value(section, "legacy_time")
-	return "—  —"
+	return "—"
 
 func _hover(index: int) -> void:
 	if not records:

@@ -102,3 +102,11 @@ func readout():
 
 func summary():
  return '归巢 %d / 8　·　受击 %d / 3'%[level.score,hits]
+
+func has_secret_stamp() -> bool:
+ return hits == 0
+
+func failure_hint() -> String:
+ if hits >= 3:
+  return "被夜巡苍鹭撞击 3 次，记得在青灯芦荡按 Ctrl 蹲伏隐蔽"
+ return "已归巢 %d / 8 只萤火，按 F 投石可调开巡逻苍鹭" % level.score

@@ -1,0 +1,12 @@
+{
+  "heron_r2": {
+    "easy": 0.6667,
+    "medium": 0.7342,
+    "hard": 0.8509
+  },
+  "race_rival_r2": {
+    "easy": 0.4569,
+    "medium": 0.7314,
+    "hard": 0.8406
+  }
+}

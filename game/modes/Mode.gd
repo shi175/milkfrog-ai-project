@@ -17,6 +17,24 @@ var hurt_cd=0.
 var cooldown_hint=0.
 var night=false
 var last_tier=0
+var seg_fail_counts: Dictionary = {}
+
+func get_falls() -> int:
+ return 0
+
+func get_max_seg_fails() -> int:
+ var m := 0
+ for v in seg_fail_counts.values():
+  m = maxi(m, int(v))
+ return m
+
+func failure_hint() -> String:
+ if hits >= 3:
+  return "被苍鹭拦截 %d 次，建议多用掩体/蹲伏避开视野" % hits
+ return "调整路线节奏，善用冲刺与提示再试一局"
+
+func has_secret_stamp() -> bool:
+ return hidden >= 3
 
 func vec(a):
  return Vector3(a[0],a[1],a[2])
@@ -139,7 +157,8 @@ func seen(b):
  var dst=player.global_position+Vector3.UP*(.60 if player.crouch else 1.)
  var d=dst-eye
  var flat=Vector3(d.x,0,d.z)
- var reach=14.*(1.+.18*carried.size()) if night else 18.
+ var diff_m: float = level.get_effective_diff_mult() if level.has_method("get_effective_diff_mult") else 1.0
+ var reach=(14.*(1.+.18*carried.size()) if night else 18.) * clampf(diff_m, 0.78, 1.25)
  if flat.length()>reach or flat.length()<.001:
   return false
  if b.dir.dot(flat.normalized())<cos(deg_to_rad(30. if night else 45.)):
@@ -194,9 +213,24 @@ func think_birds(dt):
      b.dest=player.position+Vector3.UP*.75
      b.timer=6. if night else .6
    'strike':
+    var chase_speed := (5.5 if night else 7.0)
+    if level.has_method("get_effective_diff_mult"):
+     chase_speed *= clampf(level.get_effective_diff_mult(), 0.82, 1.18)
     if night:
      b.dest=player.position+Vector3.UP*.75
-    bird_move(b,b.dest,5.5 if night else 7.,dt)
+    # 2x32 MLP Smart Heron interception steering blend at 10 Hz (0.10s)
+    if level.get("ml") != null and level.ml.has_method("infer_heron") and int(active_age * 60.0) % 6 == 0:
+     var tier: String = level.get_ai_tier() if level.has_method("get_ai_tier") else "medium"
+     var rel: Vector3 = player.position - n.position
+     var d_norm := clampf(Vector2(rel.x, rel.z).length() / 20.0, 0.0, 1.4)
+     var p_spd := clampf(Vector2(player.velocity.x, player.velocity.z).length() / 4.5, 0.0, 1.0)
+     var p_dist := clampf(n.position.distance_to(b.path[b.i]) / 22.0, 0.0, 1.2)
+     var out: Array = level.ml.infer_heron(tier, clampf(rel.x / 20.0, -1.0, 1.0), clampf(rel.z / 20.0, -1.0, 1.0), d_norm, p_spd, 1.0 if player.crouch else 0.0, p_dist)
+     if out.size() >= 3:
+      b["ml_lead"] = Vector3(float(out[0]), 0.0, float(out[1])) * 1.8
+    if night and b.has("ml_lead"):
+     b.dest = player.position + Vector3.UP * 0.75 + b["ml_lead"]
+    bird_move(b,b.dest,chase_speed,dt)
     if hurt_cd<=0. and n.position.distance_to(player.position+Vector3.UP*.75)<1.02:
      hurt(b)
      b.timer=0.
