@@ -1,0 +1,17 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ANIM_LIST (11): ["cheer", "dash", "idle", "jump", "land", "laugh", "laugh_flop", "pickup", "run", "walk", "wave"]
+  idle        length=3.00s tracks=35
+  walk        length=0.75s tracks=27
+  run         length=0.50s tracks=27
+  jump        length=0.75s tracks=27
+  land        length=0.38s tracks=27
+  pickup      length=1.17s tracks=27
+  cheer       length=2.25s tracks=35
+  wave        length=2.00s tracks=35
+  dash        length=0.63s tracks=35
+  laugh       length=5.50s tracks=35
+  laugh_flop  length=7.75s tracks=35
+SKELETON bones=27
+MESH MilkFrog_Surface surfaces=5 blend_shapes=8 skin=true
+VERIFY_OK in 23 ms

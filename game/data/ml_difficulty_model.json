@@ -58,7 +58,7 @@
     "f1": 0.74,
     "brier": 0.098
   },
-  "metrics_pilot_human": {
+  "metrics_synthetic_pilot": {
     "auc": 0.9184,
     "accuracy": 0.8958,
     "f1": 0.7826,

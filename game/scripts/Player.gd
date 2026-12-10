@@ -549,39 +549,39 @@ func _tick_emote_fx(delta: float) -> void:
 
 	# Sync audio & visual punchlines with our exact 24 fps Blender keyframes!
 	if _emote_name == &"laugh":
-		if _emote_sfx_stage == 0 and _emote_time >= 0.35:
+		if _emote_sfx_stage == 0 and _emote_time >= 0.55:
 			_emote_sfx_stage = 1
 			if aud: aud.play("gasp", -6.0)
-		elif _emote_sfx_stage == 1 and _emote_time >= 0.58:
+		elif _emote_sfx_stage == 1 and _emote_time >= 1.0:
 			_emote_sfx_stage = 2
 			if aud: aud.play("laugh", -4.0)
 			if is_instance_valid(_qmark_node):
 				_qmark_node.visible = true
 				_qmark_node.scale = Vector3.ONE * 1.35
-		elif _emote_sfx_stage == 2 and _emote_time >= 1.80:
+		elif _emote_sfx_stage == 2 and _emote_time >= 3.25:
 			_emote_sfx_stage = 3
 			if aud: aud.play("laugh", -3.0, 1.08)
 		if is_instance_valid(_qmark_node) and _qmark_node.visible:
 			_qmark_node.position.y = 1.88 + sin(_emote_time * 9.0) * 0.08
 			_qmark_node.scale = _qmark_node.scale.lerp(Vector3.ONE, clampf(delta * 8.0, 0.0, 1.0))
-			if _emote_time > 2.2:
+			if _emote_time > 2.15:
 				_qmark_node.visible = false
 
 	elif _emote_name == &"laugh_flop":
-		if _emote_sfx_stage == 0 and _emote_time >= 0.25:
+		if _emote_sfx_stage == 0 and _emote_time >= 0.55:
 			_emote_sfx_stage = 1
 			if aud: aud.play("laugh", -4.0, 1.04)
 			if is_instance_valid(_qmark_node):
 				_qmark_node.visible = true
-		elif _emote_sfx_stage == 1 and _emote_time >= 2.15:
+		elif _emote_sfx_stage == 1 and _emote_time >= 3.08:
 			_emote_sfx_stage = 2
 			# 00:13 sudden pause gasp before backward flop!
 			if is_instance_valid(_qmark_node):
 				_qmark_node.visible = false
 			if aud: aud.play("gasp", -5.0, 1.15)
-		elif _emote_sfx_stage == 2 and _emote_time >= 3.25:
+		elif _emote_sfx_stage == 2 and _emote_time >= 4.6667:
 			_emote_sfx_stage = 3
-			# F79 back hits ground! Dust puff + camera shake + rubbery flop thud + belly bounce!
+			# F112 back hits ground! Dust puff + camera shake + rubbery flop thud + belly bounce!
 			if aud:
 				aud.play("flop", -3.0)
 				aud.play("laugh", -3.5, 0.96)

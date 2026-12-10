@@ -4,7 +4,8 @@ render_mode blend_mix, depth_draw_opaque, cull_back;
 // Resolution-independent procedural eye shader for MilkFrog V4 (surface 1: MilkFrog_Eye):
 // Crisp pale-cream sclera ring + vibrant mint-green iris + limbal ring + pure black pupil + dual catchlights.
 // Never blurs or shows jagged atlas rings at any zoom distance!
-uniform vec2 eye_uv_center = vec2(0.8388, 0.8066);
+// glTF/Godot V is flipped relative to Blender: 1.0 - 0.8066406.
+uniform vec2 eye_uv_center = vec2(0.8388672, 0.1933594);
 uniform float eye_uv_radius = 0.0542;
 uniform vec3 sclera_color : source_color = vec3(0.95, 0.96, 0.91);
 uniform vec3 iris_inner : source_color = vec3(0.62, 0.84, 0.38);
@@ -33,8 +34,8 @@ void fragment() {
 
 	// Crisp dual glossy catchlights (upper-left primary + lower-right tiny bounce)
 	vec2 d_norm = d / (eye_uv_radius * 2.0);
-	float hl1 = 1.0 - smoothstep(0.10, 0.16, length(d_norm - vec2(-0.21, 0.22)));
-	float hl2 = (1.0 - smoothstep(0.05, 0.09, length(d_norm - vec2(0.24, -0.22)))) * 0.55;
+	float hl1 = 1.0 - smoothstep(0.10, 0.16, length(d_norm - vec2(-0.21, -0.22)));
+	float hl2 = (1.0 - smoothstep(0.05, 0.09, length(d_norm - vec2(0.24, 0.22)))) * 0.55;
 	col = mix(col, vec3(1.0, 1.0, 0.98), clamp(hl1 + hl2, 0.0, 1.0));
 
 	ALBEDO = col;

@@ -1,0 +1,19 @@
+{
+  "bytes": 2168552,
+  "surfaces": 5,
+  "triangles": 44920,
+  "bones": 27,
+  "animations": [
+    "idle",
+    "jump",
+    "land",
+    "run",
+    "walk",
+    "wave",
+    "cheer",
+    "pickup",
+    "dash",
+    "laugh",
+    "laugh_flop"
+  ]
+}
