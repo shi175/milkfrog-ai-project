@@ -6,12 +6,12 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D roughness_tex : hint_roughness_r, filter_linear_mipmap, repeat_enable;
 uniform bool use_roughness_tex = true;
-uniform float base_roughness : hint_range(0.0, 1.0) = 0.64;
-uniform float specular_level : hint_range(0.0, 1.0) = 0.28;
+uniform float base_roughness : hint_range(0.0, 1.0) = 0.69;
+uniform float specular_level : hint_range(0.0, 1.0) = 0.20;
 uniform vec3 sss_tint : source_color = vec3(1.0, 0.608, 0.239); // #FF9B3D
-uniform float sss_strength : hint_range(0.0, 0.5) = 0.16;
+uniform float sss_strength : hint_range(0.0, 0.5) = 0.10;
 uniform vec3 rim_color : source_color = vec3(1.0, 0.94, 0.72);
-uniform float rim_strength : hint_range(0.0, 1.0) = 0.35;
+uniform float rim_strength : hint_range(0.0, 1.0) = 0.12;
 uniform float night_boost : hint_range(0.0, 0.4) = 0.04;
 
 void fragment() {
