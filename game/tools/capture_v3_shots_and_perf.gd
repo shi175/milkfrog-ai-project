@@ -56,6 +56,12 @@ func _run() -> void:
 	await g.stage_chapter_photo("laugh_flop")
 	await _shot("res://shots/v3/laugh_flop.png")
 
+	# 3b. V4.0 9:16 Vertical Studio Showcase Mode
+	await g.stage_chapter_photo("studio")
+	await _shot("res://shots/v3/studio.png")
+	g.exit_studio_mode()
+	await create_timer(0.25).timeout
+
 	# 4. Result screen with S-rank seal + AI Assist note
 	g.select_mode("send")
 	await create_timer(0.6).timeout

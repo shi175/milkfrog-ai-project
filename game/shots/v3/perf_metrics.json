@@ -1,44 +1,44 @@
 [
   {
-    "draw_calls": 887,
+    "draw_calls": 884,
     "fps": 60.0,
     "mode": "send",
-    "primitives": 1996609,
-    "process_ms": 18.06
-  },
-  {
-    "draw_calls": 268,
-    "fps": 60.0,
-    "mode": "race",
-    "primitives": 1828971,
-    "process_ms": 17.0
-  },
-  {
-    "draw_calls": 395,
-    "fps": 60.0,
-    "mode": "night",
-    "primitives": 1697374,
-    "process_ms": 16.78
-  },
-  {
-    "draw_calls": 243,
-    "fps": 60.0,
-    "mode": "launch",
-    "primitives": 1372169,
+    "primitives": 2003990,
     "process_ms": 24.63
   },
   {
-    "draw_calls": 944,
+    "draw_calls": 265,
     "fps": 60.0,
-    "mode": "hop",
-    "primitives": 1927457,
-    "process_ms": 17.03
+    "mode": "race",
+    "primitives": 1831545,
+    "process_ms": 18.66
   },
   {
-    "draw_calls": 902,
+    "draw_calls": 392,
+    "fps": 60.0,
+    "mode": "night",
+    "primitives": 1705231,
+    "process_ms": 16.67
+  },
+  {
+    "draw_calls": 240,
+    "fps": 60.0,
+    "mode": "launch",
+    "primitives": 1374714,
+    "process_ms": 19.09
+  },
+  {
+    "draw_calls": 940,
+    "fps": 60.0,
+    "mode": "hop",
+    "primitives": 1930069,
+    "process_ms": 16.6
+  },
+  {
+    "draw_calls": 899,
     "fps": 60.0,
     "mode": "catch",
-    "primitives": 1935854,
-    "process_ms": 20.09
+    "primitives": 1938428,
+    "process_ms": 16.53
   }
 ]

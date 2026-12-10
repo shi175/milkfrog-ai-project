@@ -27,6 +27,8 @@ var hud_root: Control
 var pause_root: Control
 var result_root: Control
 var settings_root: Control
+var atlas_root: Control
+var studio_root: Control
 var flash: ColorRect
 var ink_rect: ColorRect
 var ink_mat: ShaderMaterial
@@ -65,6 +67,14 @@ var _sens_slider: HSlider
 var _sens_val: Label
 var _qual_btns := []
 var _ai_toggle: Button
+var _atlas_seeds_lbl: Label
+var _atlas_cos_btns := {}
+var _atlas_stamp_rows := []
+var _studio_rec_btn: Button
+var _studio_status: Label
+var _studio_recording := false
+var _studio_rec_frames := 0
+var _studio_rec_timer := 0.0
 
 func _ready() -> void:
 	layer = 5
@@ -75,6 +85,8 @@ func _ready() -> void:
 	_build_pause()
 	_build_result()
 	_build_settings()
+	_build_atlas()
+	_build_studio()
 	_build_flash()
 	_build_ink_overlay()
 
@@ -212,6 +224,8 @@ func _build_menu() -> void:
 	add_child(folio)
 	folio.chapter_pressed.connect(get_parent().select_mode)
 	folio.settings_requested.connect(func(): open_settings("menu"))
+	folio.atlas_requested.connect(open_atlas)
+	folio.studio_requested.connect(func(): get_parent().enter_studio_mode())
 	cards = folio.cards
 
 # ------------------------------------------------------------------ HUD（纯中文 + 胶囊底板）
@@ -236,14 +250,14 @@ func _build_hud() -> void:
 	hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	# Plan 1 §3.2: Pure unified Chinese labels with crisp icons (no bilingual clutter)
-	var a: Array = stat_panel(hud_root, 0.035, 0.04, 0, 0, 240, "✿ 状 态", false)
+	# P2 Unified 3-column HUD: 目标 (Objective) / 计时 (Timer) / 收集 (Collection Progress)
+	var a: Array = stat_panel(hud_root, 0.035, 0.04, 0, 0, 248, "目 标", false)
 	carry_box = a[0]; basket = a[1]
 
-	a = stat_panel(hud_root, 0.5, 0.04, -92, 0, 184, "◷ 倒 计 时", true, "d8b062")
+	a = stat_panel(hud_root, 0.5, 0.04, -92, 0, 184, "计 时", true, "d8b062")
 	time_box = a[0]; time_label = a[1]; time_bar = a[2]
 
-	a = stat_panel(hud_root, 0.965, 0.04, -220, 0, 220, "✦ 进 度", true, "7ed8b4")
+	a = stat_panel(hud_root, 0.965, 0.04, -220, 0, 220, "收 集", true, "7ed8b4")
 	right_box = a[0]; score_label = a[1]; prog_bar = a[2]
 
 	for l in [time_label, score_label]:
@@ -301,7 +315,7 @@ func _build_hud() -> void:
 	pill_st.content_margin_bottom = 3
 	keybind_pill.add_theme_stylebox_override("panel", pill_st)
 
-	keybind_strip = _label("WASD 移动 · Space 跳跃 · Shift 冲刺 · E/2/3/4 表情(长按2笑倒) · H 显隐 · Esc 暂停", 12, Color("eceee4"))
+	keybind_strip = _label("WASD 移动 · Space 跳跃 · 2 / 4 狂笑声波 · Esc 暂停", 12, Color("eceee4"))
 	keybind_strip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	keybind_pill.add_child(keybind_strip)
 
@@ -331,8 +345,9 @@ func _progress_ratio(mode) -> float:
 func draw_mode(mode, time_left: float, stamina: float) -> void:
 	var texts: Array = mode.readout()
 	var send: bool = mode.cfg.id == "send"
-	basket.text = ("✿ ".repeat(mode.carried.size()) + "❀ ".repeat(3 - mode.carried.size())) if send else texts[0]
-	basket.modulate = Color("f4b0ba") if send else Color.WHITE
+	# P2 Unified readable left objective text (no cryptic tiny icons)
+	basket.text = ("花篮 %d / 3 朵" % mode.carried.size()) if send else texts[0]
+	basket.modulate = Color("f4b0ba") if (send and mode.carried.size() == 3) else Color.WHITE
 
 	# Rolling numeric display for arcade score mode (Plan 1 §3.3)
 	if mode.cfg.id == "catch":
@@ -698,6 +713,185 @@ func show_result(title: String, body: String, best_text: String, win: bool) -> v
 		host.camera.shake(0.14)
 
 func _set_only(a: Control, b: Control = null) -> void:
-	for c in [menu_root, hud_root, pause_root, result_root, settings_root]:
+	for c in [menu_root, hud_root, pause_root, result_root, settings_root, atlas_root, studio_root]:
 		if is_instance_valid(c):
 			c.visible = (c == a or (b != null and c == b))
+
+# ------------------------------------------------------------------ 装扮与图鉴弹窗 (P3)
+
+func _build_atlas() -> void:
+	atlas_root = Control.new()
+	atlas_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(atlas_root)
+	atlas_root.add_child(_dim(0.70))
+
+	var card := _modal_card(740, 480)
+	atlas_root.add_child(card)
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 14)
+	card.add_child(box)
+
+	var h := _label("奶 蛙 装 扮 与 荷 塘 图 鉴", 32, GOLD, true)
+	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(h)
+
+	_atlas_seeds_lbl = _label("当前莲子：60  ·  印章：0 / 18", 15, JADE)
+	_atlas_seeds_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_atlas_seeds_lbl)
+
+	var cos_row := HBoxContainer.new()
+	cos_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	cos_row.add_theme_constant_override("separation", 10)
+	box.add_child(cos_row)
+	for item in [
+		{"id": "none", "label": "原初奶蛙"},
+		{"id": "lotus_hat", "label": "青荷叶帽(30)"},
+		{"id": "golden_bell", "label": "鎏金铃铛(50)"},
+		{"id": "red_scarf", "label": "朱红围巾(80)"},
+	]:
+		var b := _btn(item.label, 152, false)
+		b.custom_minimum_size = Vector2(152, 40)
+		b.add_theme_font_size_override("font_size", 14)
+		var cid: String = item.id
+		b.pressed.connect(func():
+			var host := get_parent()
+			if host and host.has_method("try_equip_or_buy_cosmetic"):
+				host.try_equip_or_buy_cosmetic(cid)
+				_refresh_atlas()
+		)
+		cos_row.add_child(b)
+		_atlas_cos_btns[cid] = b
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 8)
+	box.add_child(grid)
+	for id in ["send", "launch", "race", "hop", "night", "catch"]:
+		var lbl := _label("", 14, INK)
+		grid.add_child(lbl)
+		_atlas_stamp_rows.append({"id": id, "lbl": lbl})
+
+	var foot := HBoxContainer.new()
+	foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	var b_close := _btn("返回游记", 180, true)
+	b_close.pressed.connect(func(): show_menu(""))
+	foot.add_child(b_close)
+	box.add_child(foot)
+
+func _refresh_atlas() -> void:
+	var host := get_parent()
+	if not host: return
+	var st_tot: Vector2i = host.get_total_stamps()
+	_atlas_seeds_lbl.text = "当前莲子：%d  ·  游记印章：%d / %d（每篇含 通关 / 限时 / 秘藏）" % [host.lotus_seeds, st_tot.x, st_tot.y]
+	for item in host.COSMETIC_CATALOG:
+		var cid: String = item.id
+		if _atlas_cos_btns.has(cid):
+			var b: Button = _atlas_cos_btns[cid]
+			var eq: bool = host.equipped_cosmetic == cid
+			var ul: bool = cid in host.unlocked_cosmetics
+			b.text = ("✓ " + item.name) if eq else (item.name if ul else "%s(%d)" % [item.name, int(item.cost)])
+	for row in _atlas_stamp_rows:
+		var id: String = row.id
+		var sec := "modes/" + id
+		var c1 := "★通关" if host.records.get_value(sec, "stamp_clear", false) else "☆通关"
+		var c2 := "★限时" if host.records.get_value(sec, "stamp_fast", false) else "☆限时"
+		var c3 := "★秘藏" if host.records.get_value(sec, "stamp_secret", false) else "☆秘藏"
+		row.lbl.text = "%s ： %s  %s  %s" % [host.cfg[id].name, c1, c2, c3]
+
+func open_atlas() -> void:
+	_refresh_atlas()
+	_set_only(atlas_root)
+
+# ------------------------------------------------------------------ 9:16 竖屏出片模式 (P4)
+
+func _build_studio() -> void:
+	studio_root = Control.new()
+	studio_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(studio_root)
+
+	# Left & Right cinema matte bars creating an exact centered 9:16 portrait frame!
+	for side in [0, 1]:
+		var bar := ColorRect.new()
+		bar.color = Color(0.06, 0.09, 0.08, 0.94)
+		bar.set_anchor(SIDE_TOP, 0.0); bar.set_anchor(SIDE_BOTTOM, 1.0)
+		bar.set_anchor(SIDE_LEFT, 0.0 if side == 0 else 0.658)
+		bar.set_anchor(SIDE_RIGHT, 0.342 if side == 0 else 1.0)
+		studio_root.add_child(bar)
+
+	var left_box := VBoxContainer.new()
+	left_box.set_anchor(SIDE_LEFT, 0.03); left_box.set_anchor(SIDE_RIGHT, 0.31)
+	left_box.set_anchor(SIDE_TOP, 0.14); left_box.set_anchor(SIDE_BOTTOM, 0.88)
+	left_box.add_theme_constant_override("separation", 14)
+	studio_root.add_child(left_box)
+
+	left_box.add_child(_label("9:16 竖屏出片室", 28, GOLD, true))
+	_studio_status = _label("纯白影棚 · 点一下立即狂笑/笑倒，支持一键连拍 15 秒竖屏帧！", 14, Color("d4ded8"))
+	_studio_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left_box.add_child(_studio_status)
+
+	var b_l := _btn("一按狂笑 (2)", 220, true)
+	b_l.pressed.connect(func():
+		var h := get_parent()
+		if h and h.player: h.player.play_emote(&"laugh")
+	)
+	left_box.add_child(b_l)
+
+	var b_f := _btn("笑倒在地 (4)", 220)
+	b_f.pressed.connect(func():
+		var h := get_parent()
+		if h and h.player: h.player.play_emote(&"laugh_flop")
+	)
+	left_box.add_child(b_f)
+
+	var b_c := _btn("循环切换装扮", 220)
+	b_c.pressed.connect(func():
+		var h := get_parent()
+		if h:
+			var ids: Array[String] = ["none", "lotus_hat", "golden_bell", "red_scarf"]
+			var nxt: String = ids[(ids.find(str(h.equipped_cosmetic)) + 1) % ids.size()]
+			h.player.apply_cosmetic(nxt)
+			h.equipped_cosmetic = nxt
+	)
+	left_box.add_child(b_c)
+
+	_studio_rec_btn = _btn("◉ 录制 15 秒竖屏帧", 220)
+	_studio_rec_btn.pressed.connect(func():
+		_studio_recording = not _studio_recording
+		_studio_rec_frames = 0
+		_studio_rec_timer = 0.0
+		_studio_rec_btn.text = "■ 停止录制..." if _studio_recording else "◉ 录制 15 秒竖屏帧"
+		_studio_status.text = "正在录制 9:16 竖屏序列帧至 user://studio_clips/ ..." if _studio_recording else "已停止录制"
+	)
+	left_box.add_child(_studio_rec_btn)
+
+	var b_back := _btn("返回游记", 220)
+	b_back.pressed.connect(func():
+		_studio_recording = false
+		get_parent().exit_studio_mode()
+	)
+	left_box.add_child(b_back)
+
+func show_studio() -> void:
+	_set_only(studio_root)
+
+func _process(delta: float) -> void:
+	if _studio_recording and studio_root.visible:
+		_studio_rec_timer += delta
+		if _studio_rec_timer >= 0.25:
+			_studio_rec_timer = 0.0
+			_studio_rec_frames += 1
+			var vp_img := get_viewport().get_texture().get_image()
+			var w := vp_img.get_width()
+			var h := vp_img.get_height()
+			var pw := int(float(h) * 9.0 / 16.0)
+			var crop := vp_img.get_region(Rect2i((w - pw) / 2, 0, pw, h))
+			var dir_p := ProjectSettings.globalize_path("user://studio_clips")
+			DirAccess.make_dir_recursive_absolute(dir_p)
+			crop.save_png("%s/frame_%03d.png" % [dir_p, _studio_rec_frames])
+			_studio_status.text = "已录制 %d / 60 帧（%.1f / 15.0 秒）" % [_studio_rec_frames, _studio_rec_frames * 0.25]
+			if _studio_rec_frames >= 60:
+				_studio_recording = false
+				_studio_rec_btn.text = "◉ 录制 15 秒竖屏帧"
+				_studio_status.text = "15 秒竖屏帧录制完成！已保存至 user://studio_clips/"

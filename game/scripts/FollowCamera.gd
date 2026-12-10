@@ -93,7 +93,7 @@ func _process(delta: float) -> void:
 	var k := 1.0 - exp(-14.0 * get_process_delta_time())
 	global_position = global_position.lerp(want, k)
 
-	var cur_piv_h := lerpf(pivot_height + lift, 0.96, _emote_blend)
+	var cur_piv_h := lerpf(pivot_height + lift, 0.90, _emote_blend)
 	var pivot := target.global_position + Vector3.UP * cur_piv_h
 	if _shake > 0.001:
 		var off := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.35
@@ -103,19 +103,19 @@ func _process(delta: float) -> void:
 	if global_position.distance_to(pivot) > 0.05:
 		look_at(pivot, Vector3.UP)
 
-	var want_fov := base_fov + 8.0 * _sprint + _pickup_fov - (4.0 if target.get("carry_count") == 3 else 0.0) - 5.0 * _emote_blend
+	var want_fov := base_fov + 8.0 * _sprint + _pickup_fov - (4.0 if target.get("carry_count") == 3 else 0.0) - 10.0 * _emote_blend
 	fov = lerp(fov, want_fov, 1.0 - exp(-9.0 * delta))
 	_sprint = move_toward(_sprint, 0.0, delta * 1.6)
 
 func _desired_position(_snap: bool) -> Vector3:
-	var cur_piv_h := lerpf(pivot_height + lift, 0.96, _emote_blend)
-	var cur_pitch := lerpf(pitch, -8.0, _emote_blend)
+	var cur_piv_h := lerpf(pivot_height + lift, 0.90, _emote_blend)
+	var cur_pitch := lerpf(pitch, -6.0, _emote_blend)
 	var pivot := target.global_position + Vector3.UP * cur_piv_h
 	var rot := Basis.from_euler(Vector3(deg_to_rad(cur_pitch), deg_to_rad(yaw), 0.0))
 	var back := rot * Vector3.BACK
 
 	var base_d := distance - (0.6 if target.get("carry_count") == 3 else 0.0)
-	var d := lerpf(base_d, 3.4, _emote_blend)
+	var d := lerpf(base_d, 2.45, _emote_blend)
 	var space := get_world_3d().direct_space_state
 	var query := PhysicsRayQueryParameters3D.create(pivot, pivot + back * d)
 	query.exclude = [target.get_rid()]

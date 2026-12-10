@@ -5,6 +5,7 @@ signal jumped
 signal landed(fall_speed: float)
 
 const SKIN_SHADER := preload("res://shaders/milkfrog_skin.gdshader")
+const EYE_SHADER := preload("res://shaders/milkfrog_eye.gdshader")
 
 @export var walk_speed := 2.0
 @export var sprint_speed := 4.2
@@ -39,6 +40,10 @@ var _key2_held := false
 var _key2_hold_t := 0.0
 var _qmark_node: Label3D
 var _flop_dust: CPUParticles3D
+var _blob_shadow: MeshInstance3D
+var _laugh_ring: MeshInstance3D
+var _laugh_combo := 0
+var _laugh_combo_t := 0.0
 var _cosmetic_nodes := {}
 var equipped_cosmetic := "none"
 
@@ -163,9 +168,40 @@ func play_emote(gesture: StringName) -> void:
 	_emote_name = gesture
 	_emote_time = 0.0
 	_emote_sfx_stage = 0
-	animator.play(gesture, 0.13, 1.0)
+	animator.play(gesture, 0.14, 1.0)
 	if camera and camera.has_method("set_emote_focus") and gesture in [&"laugh", &"laugh_flop"]:
 		camera.call("set_emote_focus", true)
+	# P4 Core Gameplay Mechanic: Laugh Shockwave (scares Herons, tugs collectibles, stacks combo -> laugh_flop!)
+	if gesture in [&"laugh", &"laugh_flop"] and active:
+		_trigger_laugh_mechanic(gesture == &"laugh_flop")
+
+func _trigger_laugh_mechanic(is_flop: bool) -> void:
+	_laugh_combo = (_laugh_combo + 1) if _laugh_combo_t > 0.0 else 1
+	_laugh_combo_t = 6.5
+	if not is_flop and _laugh_combo >= 3 and animator and animator.has_animation(&"laugh_flop"):
+		_laugh_combo = 0
+		stamina = 100.0
+		_emote_name = &"laugh_flop"
+		animator.play(&"laugh_flop", 0.14, 1.0)
+		is_flop = true
+		var h0 := get_parent()
+		if h0 and h0.get("ui"):
+			h0.ui.toast("狂笑连击 ×3 · 笑到脱力！体力回满", 1.8)
+	# Expanding golden soundwave ring VFX
+	if is_instance_valid(_laugh_ring):
+		_laugh_ring.visible = true
+		_laugh_ring.scale = Vector3(0.4, 0.4, 0.4)
+		var rmat := _laugh_ring.material_override as StandardMaterial3D
+		if rmat: rmat.albedo_color.a = 0.72
+		var tw := create_tween().set_parallel(true)
+		var max_r := 10.5 if is_flop else 8.5
+		tw.tween_property(_laugh_ring, "scale", Vector3(max_r, 0.6, max_r), 0.52).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		if rmat:
+			tw.tween_property(rmat, "albedo_color:a", 0.0, 0.52)
+		tw.chain().tween_callback(func(): if is_instance_valid(_laugh_ring): _laugh_ring.visible = false)
+	var host := get_parent()
+	if host and host.has_method("trigger_laugh_shockwave"):
+		host.trigger_laugh_shockwave(global_position, is_flop)
 
 func _stop_emote() -> void:
 	if _waving:
@@ -251,6 +287,7 @@ func _upgrade_skin_shader() -> void:
 		var mi := m as MeshInstance3D
 		if mi.mesh == null or mi.mesh.get_surface_count() < 1:
 			continue
+		# Surface 0: Stylized soft-vinyl skin shader (1K Albedo + 512 Roughness + 512 clean Normal)
 		var orig := mi.mesh.surface_get_material(0)
 		if orig is BaseMaterial3D:
 			var sm := ShaderMaterial.new()
@@ -262,8 +299,16 @@ func _upgrade_skin_shader() -> void:
 				sm.set_shader_parameter("use_roughness_tex", true)
 			else:
 				sm.set_shader_parameter("use_roughness_tex", false)
+			if orig.normal_texture != null:
+				sm.set_shader_parameter("normal_tex", orig.normal_texture)
+				sm.set_shader_parameter("use_normal_tex", true)
 			mi.set_surface_override_material(0, sm)
 			_skin_mat = sm
+		# Surface 1: Resolution-independent procedural eye shader (razor-sharp smoothstep iris/pupil!)
+		if mi.mesh.get_surface_count() >= 2:
+			var em := ShaderMaterial.new()
+			em.shader = EYE_SHADER
+			mi.set_surface_override_material(1, em)
 
 func set_skin_night_boost(val: float) -> void:
 	if _skin_mat != null:
@@ -309,6 +354,36 @@ func _build_emote_vfx() -> void:
 	dmat.roughness = 0.95
 	_flop_dust.material_override = dmat
 	add_child(_flop_dust)
+
+	# Grounding Blob Shadow (P2: keeps MilkFrog visually anchored on grass/stairs/pads)
+	_blob_shadow = MeshInstance3D.new()
+	var bcm := CylinderMesh.new()
+	bcm.top_radius = 0.44; bcm.bottom_radius = 0.44; bcm.height = 0.012
+	_blob_shadow.mesh = bcm
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = Color(0.03, 0.06, 0.05, 0.42)
+	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bmat.no_depth_test = false
+	_blob_shadow.material_override = bmat
+	_blob_shadow.position = Vector3(0.0, 0.015, 0.0)
+	add_child(_blob_shadow)
+
+	# P4 Expanding Golden Laugh Shockwave Ring
+	_laugh_ring = MeshInstance3D.new()
+	var rtm := TorusMesh.new()
+	rtm.inner_radius = 0.86; rtm.outer_radius = 1.0
+	_laugh_ring.mesh = rtm
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_color = Color(1.0, 0.85, 0.28, 0.72)
+	rmat.emission_enabled = true
+	rmat.emission = Color(1.0, 0.82, 0.24)
+	rmat.emission_energy_multiplier = 1.8
+	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_laugh_ring.material_override = rmat
+	_laugh_ring.position = Vector3(0.0, 0.35, 0.0)
+	_laugh_ring.visible = false
+	add_child(_laugh_ring)
 
 func _build_cosmetics() -> void:
 	# Plan 1 §2.1: Bone-mounted unlockable cosmetics (荷叶帽 / 金铃铛 / 朱红围巾)
@@ -421,7 +496,7 @@ func play_pickup(source: Node3D) -> void:
 
 func _begin_pickup(source: Node3D) -> void:
 	_pending_pickup = false
-	var standing := Vector2(velocity.x, velocity.z).length() < 0.08
+	var standing := Vector2(velocity.x, velocity.z).length() < 0.08 and not _waving
 	if standing:
 		animator.play(&"pickup", 0.07)
 		animator.seek(0.0, true)
@@ -521,8 +596,20 @@ func _tick_emote_fx(delta: float) -> void:
 			_qmark_node.position.y = 1.88 + sin(_emote_time * 10.0) * 0.09
 
 func _physics_process(delta: float) -> void:
+	_laugh_combo_t = maxf(0.0, _laugh_combo_t - delta)
 	if _waving:
 		_tick_emote_fx(delta)
+	if is_instance_valid(_blob_shadow) and is_inside_tree():
+		var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.4, global_position + Vector3.DOWN * 3.5, collision_mask, [get_rid()])
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			var h_above := maxf(0.0, global_position.y - float(hit.position.y))
+			_blob_shadow.visible = true
+			_blob_shadow.global_position = Vector3(global_position.x, float(hit.position.y) + 0.018, global_position.z)
+			var sc := clampf(1.0 - h_above * 0.18, 0.42, 1.0)
+			_blob_shadow.scale = Vector3(sc, 1.0, sc)
+		else:
+			_blob_shadow.visible = false
 
 	if special:
 		return

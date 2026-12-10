@@ -5,6 +5,8 @@ extends Control
 
 signal chapter_pressed(id: String)
 signal settings_requested
+signal atlas_requested
+signal studio_requested
 
 const PAGE := Vector2(1280, 720)
 const FONT_SERIF := preload("res://fonts/title_serif.ttf")
@@ -223,14 +225,14 @@ func _make_masthead() -> void:
 	seal.add_theme_stylebox_override("panel", st)
 	page.add_child(seal)
 	_text(seal, "荷\n塘\n游\n记", Rect2(0, 2, 36, 110), serif, 15, Color("fbead2"), HORIZONTAL_ALIGNMENT_CENTER)
-	_text(page, "GRAND LOTUS EDITION · V3.0", Rect2(212, 192, 270, 22), mono_type, 11, Color("e0cba0"))
+	_text(page, "荷塘游记  ·  V4.0", Rect2(212, 192, 240, 24), serif, 13, Color("e0cba0"))
 
-	# Top-right Settings button & Lotus Seeds counter
+	# Top-right Settings button
 	var btn_set := _pill_btn(page, "⚙ 设置", Rect2(1110, 40, 88, 30), 13)
 	btn_set.pressed.connect(func(): settings_requested.emit())
 
 func _make_chapters() -> void:
-	_text(page, "游　记　·　六　篇（推荐进阶顺序）", Rect2(666, 76, 300, 24), small_type, 13, GOLD)
+	_text(page, "游　记　·　六　篇", Rect2(666, 76, 300, 24), serif, 15, GOLD)
 	folio = _text(page, "", Rect2(970, 76, 228, 24), mono_type, 12, Color("dfd0a8"), HORIZONTAL_ALIGNMENT_RIGHT)
 	var empty := StyleBoxEmpty.new()
 	row_tweens.resize(IDS.size())
@@ -258,11 +260,22 @@ func _make_chapters() -> void:
 		btn.pressed.connect(_activate.bind(i))
 		cards[IDS[i]] = btn
 
-		_text(btn, "0%d" % (i + 1), Rect2(18, 25, 28, 24), mono_type, 12, GOLD)
-		names.append(_text(btn, "", Rect2(54, 12, 200, 48), serif, 24, INK))
-		statuses.append(_text(btn, "", Rect2(246, 14, 148, 26), small_type, 13, GOLD, HORIZONTAL_ALIGNMENT_RIGHT))
-		stamps_lbls.append(_text(btn, "☆☆☆", Rect2(246, 42, 148, 20), small_type, 12, Color("d8b062"), HORIZONTAL_ALIGNMENT_RIGHT))
-		badges.append(_text(btn, "", Rect2(414, 22, 118, 28), small_type, 13, JADE, HORIZONTAL_ALIGNMENT_CENTER))
+		# P3: 64x36 live chapter preview thumbnail on every chapter row!
+		var thumb_path := "res://shots/v3/%s.png" % IDS[i]
+		if ResourceLoader.exists(thumb_path):
+			var tr := TextureRect.new()
+			tr.texture = load(thumb_path)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tr.position = Vector2(18, 19)
+			tr.size = Vector2(64, 36)
+			btn.add_child(tr)
+
+		names.append(_text(btn, "", Rect2(94, 12, 178, 48), serif, 23, INK))
+		statuses.append(_text(btn, "", Rect2(268, 14, 136, 26), small_type, 13, GOLD, HORIZONTAL_ALIGNMENT_RIGHT))
+		stamps_lbls.append(_text(btn, "☆☆☆", Rect2(268, 42, 136, 20), small_type, 12, Color("d8b062"), HORIZONTAL_ALIGNMENT_RIGHT))
+		badges.append(_text(btn, "", Rect2(418, 22, 114, 28), small_type, 13, JADE, HORIZONTAL_ALIGNMENT_CENTER))
 	_rule(666, 110 + 78 * IDS.size(), 532, 1, Color("e2dcc13a"))
 	marker.polygon = PackedVector2Array([Vector2(0, -5), Vector2(5, 0), Vector2(0, 5), Vector2(-5, 0)])
 	marker.color = GOLD
@@ -288,7 +301,7 @@ func _make_detail_and_meta() -> void:
 	desc_lbl = _text(card, "", Rect2(16, 34, 516, 62), small_type, 14, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
 	ctrl_lbl = _text(card, "", Rect2(16, 98, 516, 22), small_type, 12, Color("c4d9ce"))
 
-	# Difficulty + Cosmetics Panel (Plan 1 §2.1 & §2.2 & §4)
+	# P3 Clean Dock: Difficulty selector + 4 uncluttered action buttons (开始 / 装扮图鉴 / 竖屏出片 / 设置)
 	var meta := Panel.new()
 	meta.position = Vector2(64, 570)
 	meta.size = Vector2(548, 76)
@@ -297,8 +310,8 @@ func _make_detail_and_meta() -> void:
 	meta.add_theme_stylebox_override("panel", mst)
 	page.add_child(meta)
 
-	_text(meta, "难度与 AI 助力", Rect2(14, 8, 118, 24), small_type, 12, GOLD)
-	var dx := 136.0
+	_text(meta, "难度与 AI", Rect2(14, 8, 86, 24), small_type, 12, GOLD)
+	var dx := 104.0
 	for opt in DIFF_OPTS:
 		var bw := 78.0 if opt.id == "auto" else 48.0
 		var b := _pill_btn(meta, opt.label, Rect2(dx, 6, bw, 26), 12)
@@ -314,25 +327,18 @@ func _make_detail_and_meta() -> void:
 
 	seeds_lbl = _text(meta, "✿ 莲子 60", Rect2(416, 8, 118, 24), mono_type, 12, Color("f6d57a"), HORIZONTAL_ALIGNMENT_RIGHT)
 
-	_text(meta, "奶蛙装扮衣橱", Rect2(14, 42, 112, 24), small_type, 12, JADE)
-	var cx := 136.0
-	for item in [
-		{"id": "none", "label": "原初"},
-		{"id": "lotus_hat", "label": "荷叶帽"},
-		{"id": "golden_bell", "label": "金铃铛"},
-		{"id": "red_scarf", "label": "红围巾"},
-	]:
-		var b := _pill_btn(meta, item.label, Rect2(cx, 40, 94, 26), 12)
-		var cid: String = item.id
-		b.pressed.connect(func():
-			if host_ref and host_ref.has_method("try_equip_or_buy_cosmetic"):
-				var msg: String = host_ref.try_equip_or_buy_cosmetic(cid)
-				if msg != "":
-					note.text = msg
-				_refresh_meta_controls()
-		)
-		cos_btns[cid] = b
-		cx += 98.0
+	var b_start := _pill_btn(meta, "▶ 出发游记", Rect2(14, 40, 124, 28), 13)
+	_style_pill_active(b_start, true)
+	b_start.pressed.connect(func(): _activate(selected))
+
+	var b_atlas := _pill_btn(meta, "✦ 装扮与图鉴", Rect2(148, 40, 134, 28), 12)
+	b_atlas.pressed.connect(func(): atlas_requested.emit())
+
+	var b_studio := _pill_btn(meta, "◉ 竖屏出片 9:16", Rect2(292, 40, 142, 28), 12)
+	b_studio.pressed.connect(func(): studio_requested.emit())
+
+	var b_cfg := _pill_btn(meta, "⚙ 设置", Rect2(444, 40, 90, 28), 12)
+	b_cfg.pressed.connect(func(): settings_requested.emit())
 
 func _make_footer() -> void:
 	_text(page, "↑/↓ 选篇 · Enter 出发 · E/2/3/4 表情(长按2笑倒) · Esc 暂停", Rect2(64, 650, 620, 28), small_type, 12, Color("c2c4b4"))
@@ -378,8 +384,8 @@ func refresh(host: Node) -> void:
 			badges[i].text = "「 %s 级 」" % g if g.length() == 1 else "已通关"
 			badges[i].add_theme_color_override("font_color", GOLD if g == "S" else JADE)
 		else:
-			badges[i].text = "待启程"
-			badges[i].add_theme_color_override("font_color", Color("9aa69e"))
+			badges[i].text = "出发 →" if i == selected else "可挑战"
+			badges[i].add_theme_color_override("font_color", GOLD if i == selected else Color("b4c2b8"))
 		btn.accessibility_name = names[i].text + "，" + TAGS[i]
 	var st_tot: Vector2i = host.get_total_stamps() if host.has_method("get_total_stamps") else Vector2i(cleared, 18)
 	progress_lbl.text = "通关 %d / 6  ·  印章 %d / %d" % [cleared, st_tot.x, st_tot.y]
@@ -398,6 +404,11 @@ func _select(index: int) -> void:
 		names[i].add_theme_color_override("font_color", INK if active_row else MUTED)
 		statuses[i].add_theme_color_override("font_color", GOLD if active_row else Color("cab892"))
 		row_bgs[i].add_theme_stylebox_override("panel", active_row_style if active_row else idle_row_style)
+		var sec: String = "modes/" + str(IDS[i])
+		var done: bool = records.get_value(sec, "finished", false) and (records.has_section_key(sec, "best_time") or records.has_section_key(sec, "best_score"))
+		if not done:
+			badges[i].text = "出发 →" if active_row else "可挑战"
+			badges[i].add_theme_color_override("font_color", GOLD if active_row else Color("b4c2b8"))
 		# Plan 1 §3.3: 0.12s smooth hover scale 1.0 -> 1.02
 		if row_tweens[i] is Tween:
 			(row_tweens[i] as Tween).kill()
@@ -415,7 +426,7 @@ func _record_text(id: String) -> String:
 	if records.has_section_key(section, "best_time"):
 		return "%.1f 秒" % records.get_value(section, "best_time")
 	if id == "send" and records.has_section_key(section, "legacy_time"):
-		return "旧版 %.1f 秒" % records.get_value(section, "legacy_time")
+		return "%.1f 秒" % records.get_value(section, "legacy_time")
 	return "—"
 
 func _hover(index: int) -> void:

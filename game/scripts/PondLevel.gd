@@ -53,10 +53,10 @@ func _build_environment() -> void:
 	env.sky = sk
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env_ref=env
-	env.ambient_light_color=Color("d5e7ff");env.ambient_light_energy=.24;env.tonemap_mode=Environment.TONE_MAPPER_AGX;env.tonemap_exposure=1.0
-	env.fog_sun_scatter=.18;env.fog_light_energy=.44;env.fog_enabled=true;env.fog_light_color=Color("c4dce8");env.fog_density=.0050;env.fog_aerial_perspective=.66
-	env.volumetric_fog_enabled=true;env.volumetric_fog_density=.011;env.volumetric_fog_albedo=Color("8da6ba");env.volumetric_fog_anisotropy=.32;env.volumetric_fog_length=64.
-	env.volumetric_fog_ambient_inject=.24;env.volumetric_fog_sky_affect=.30;env.volumetric_fog_gi_inject=0.;env.volumetric_fog_detail_spread=2.3;env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY;env.adjustment_enabled=true;env.adjustment_contrast=1.04;env.adjustment_brightness=1.0;env.adjustment_saturation=1.06;env.glow_enabled=true;env.glow_intensity=.48;env.glow_bloom=.10;env.glow_hdr_threshold=1.04;env.ssao_enabled=true;env.ssao_radius=1.4;env.ssao_intensity=1.45
+	env.ambient_light_color=Color("d5e7ff");env.ambient_light_energy=.26;env.tonemap_mode=Environment.TONE_MAPPER_AGX;env.tonemap_exposure=1.0
+	env.fog_sun_scatter=.14;env.fog_light_energy=.38;env.fog_enabled=true;env.fog_light_color=Color("c4dce8");env.fog_density=.0028;env.fog_aerial_perspective=.48
+	env.volumetric_fog_enabled=true;env.volumetric_fog_density=.0062;env.volumetric_fog_albedo=Color("8da6ba");env.volumetric_fog_anisotropy=.28;env.volumetric_fog_length=64.
+	env.volumetric_fog_ambient_inject=.20;env.volumetric_fog_sky_affect=.24;env.volumetric_fog_gi_inject=0.;env.volumetric_fog_detail_spread=2.3;env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY;env.adjustment_enabled=true;env.adjustment_contrast=1.08;env.adjustment_brightness=1.01;env.adjustment_saturation=1.06;env.glow_enabled=true;env.glow_intensity=.40;env.glow_bloom=.08;env.glow_hdr_threshold=1.08;env.ssao_enabled=true;env.ssao_radius=1.1;env.ssao_intensity=.85
 	env.ssr_enabled=true;env.ssr_max_steps=48;env.ssr_fade_in=.15;env.ssr_fade_out=2.;env.ssr_depth_tolerance=.35
 	var we=WorldEnvironment.new();we.environment=env;add_child(we)
 	sun_ref=DirectionalLight3D.new();sun_ref.rotation_degrees=Vector3(-23,-38,0);sun_ref.light_color=Color("ffdda8");sun_ref.light_specular=.28;sun_ref.light_energy=2.45;sun_ref.light_angular_distance=1.2;sun_ref.shadow_enabled=true;sun_ref.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS;sun_ref.directional_shadow_max_distance=68;sun_ref.shadow_blur=1.2;sun_ref.light_volumetric_fog_energy=.34;add_child(sun_ref)

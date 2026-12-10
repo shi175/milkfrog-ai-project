@@ -160,6 +160,98 @@ func get_total_stamps() -> Vector2i:
   if records.get_value(sec, "stamp_fast", false): got += 1
   if records.get_value(sec, "stamp_secret", false): got += 1
  return Vector2i(got, MODE_ORDER.size() * 3)
+
+# ==============================================================================
+# P4 Core Gameplay: Laugh Shockwave (惊退苍鹭 + 震落/吸附收集物) & 9:16 Vertical Studio
+# ==============================================================================
+var studio_backdrop: MeshInstance3D
+var in_studio := false
+
+func trigger_laugh_shockwave(origin: Vector3, is_flop: bool) -> void:
+ var radius := 11.0 if is_flop else 8.8
+ var scared := 0
+ var tugged := 0
+ ripple(origin)
+ if is_instance_valid(mode) and mode.get("birds") is Array:
+  for b in mode.birds:
+   var bn: Node3D = b.node
+   if is_instance_valid(bn) and bn.global_position.distance_to(origin) <= radius:
+    var away := (bn.global_position - origin)
+    away.y = 0.0
+    if away.length_squared() < 0.01: away = Vector3.FORWARD
+    b.dest = bn.global_position + away.normalized() * 12.0
+    b.dest.y = 2.6
+    b.state = "lure"
+    b.timer = 5.0
+    b.cd = 5.0
+    scared += 1
+ for c in collectibles:
+  if is_instance_valid(c) and c is Node3D and c.visible:
+   var cn: Node3D = c as Node3D
+   var d: float = cn.global_position.distance_to(origin)
+   if d > 1.9 and d <= radius:
+    var pull: Vector3 = (origin + Vector3.UP * 0.65 - cn.global_position).normalized() * minf(1.8 if is_flop else 1.3, d - 1.85)
+    cn.global_position += pull
+    if cn.get("base_y") != null:
+     cn.set("base_y", cn.global_position.y)
+    tugged += 1
+ if scared > 0:
+  audio.play("bird", -8.0, 1.25)
+  ui.toast("狂笑声波惊退了 %d 只苍鹭！" % scared, 1.6)
+ elif tugged > 0:
+  ui.toast("狂笑震落并拉近了 %d 个收集物！" % tugged, 1.3)
+
+func enter_studio_mode() -> void:
+ in_studio = true
+ clear_mode()
+ terrain.visible = false
+ terrain.process_mode = Node.PROCESS_MODE_DISABLED
+ set_atmosphere("morning")
+ state = State.MENU
+ player.active = false
+ player.special = false
+ player.global_position = Vector3(0.0, 0.02, 0.0)
+ player.velocity = Vector3.ZERO
+ player.rotation.y = 0.0
+ player.set_motion_state(false, true)
+ if not is_instance_valid(studio_backdrop):
+  studio_backdrop = MeshInstance3D.new()
+  var sm := SphereMesh.new()
+  sm.radius = 18.0; sm.height = 36.0
+  studio_backdrop.mesh = sm
+  var mat := StandardMaterial3D.new()
+  mat.albedo_color = Color(0.98, 0.98, 0.98)
+  mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+  mat.cull_mode = BaseMaterial3D.CULL_FRONT
+  studio_backdrop.material_override = mat
+  var floor_disc := MeshInstance3D.new()
+  var fm := CylinderMesh.new()
+  fm.top_radius = 18.0; fm.bottom_radius = 18.0; fm.height = 0.04
+  floor_disc.mesh = fm
+  floor_disc.position = Vector3(0.0, -0.02, 0.0)
+  var fmat := StandardMaterial3D.new()
+  fmat.albedo_color = Color(0.96, 0.96, 0.96)
+  fmat.roughness = 0.95
+  floor_disc.material_override = fmat
+  studio_backdrop.add_child(floor_disc)
+  add_child(studio_backdrop)
+ studio_backdrop.visible = true
+ camera.cinematic = false
+ camera.auto_orbit = false
+ camera.set_emote_focus(false)
+ camera.yaw = 180.0
+ camera.pitch = -6.0
+ camera.distance = 3.25
+ camera.pivot_height = 0.82
+ Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+ if ui and ui.has_method("show_studio"):
+  ui.show_studio()
+
+func exit_studio_mode() -> void:
+ in_studio = false
+ if is_instance_valid(studio_backdrop):
+  studio_backdrop.visible = false
+ _on_menu()
 func scenery():pass
 func lighting(_night):pass
 func set_atmosphere(_mood: String):pass
@@ -733,6 +825,12 @@ func stage_chapter_photo(id: String) -> void:
    await get_tree().create_timer(0.15).timeout
    player.play_emote(&"laugh_flop")
    await get_tree().create_timer(3.65).timeout
+   return
+  'studio':
+   enter_studio_mode()
+   await get_tree().create_timer(0.35).timeout
+   player.play_emote(&"laugh")
+   await get_tree().create_timer(1.75).timeout
    return
  await get_tree().create_timer(.84).timeout
 
